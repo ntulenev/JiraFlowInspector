@@ -21,6 +21,14 @@ internal sealed class HtmlPathGroupsSection : IHtmlReportSection
         return html.ToString();
     }
 
+    internal static string BuildLargestGroupTransitions(JiraReportData reportData)
+    {
+        var group = reportData.Transitions.PathGroups.MaxBy(static path => path.Issues.Count);
+        return group is null
+            ? "<p class=\"empty-section\">No path groups.</p>"
+            : BuildTransitionBars(group, reportData.Settings.ShowTimeCalculationsInHoursOnly);
+    }
+
     private static string BuildPathSummaryTable(PathGroupsSummary summary) =>
         BuildTableSection(
             "path-summary",
@@ -128,10 +136,6 @@ internal sealed class HtmlPathGroupsSection : IHtmlReportSection
     private static string BuildPathGroupDetails(PathGroup group, JiraReportData reportData)
     {
         var html = new StringBuilder();
-        var maxDuration = group.P75Transitions.Count == 0
-            ? 0
-            : group.P75Transitions.Max(static transition => Math.Max(0.001, transition.P75Duration.TotalMinutes));
-
         _ = html.AppendLine("            <div class=\"path-detail\">");
         _ = html.AppendLine(string.Concat("              <div class=\"path-label\">", HtmlPresentationHelpers.Encode(group.PathLabel.Value), "</div>"));
         _ = html.AppendLine("              <div class=\"path-detail-grid\">");
@@ -157,46 +161,45 @@ internal sealed class HtmlPathGroupsSection : IHtmlReportSection
         _ = html.AppendLine("                </div>");
         _ = html.AppendLine("                <div>");
         _ = html.AppendLine("                  <h3>Transitions</h3>");
-        if (group.P75Transitions.Count == 0)
-        {
-            _ = html.AppendLine("                  <p class=\"empty-section\">No transitions in this path.</p>");
-        }
-        else
-        {
-            _ = html.AppendLine("                  <div class=\"transition-bars\">");
-            foreach (var transition in group.P75Transitions)
-            {
-                var duration = transition.P75Duration < TimeSpan.Zero ? TimeSpan.Zero : transition.P75Duration;
-                var width = maxDuration <= 0
-                    ? 0
-                    : Math.Clamp(duration.TotalMinutes / maxDuration * 100, 4, 100);
-                _ = html.AppendLine("                    <div class=\"transition-bar-row\">");
-                _ = html.AppendLine(string.Concat(
-                    "                      <div class=\"transition-label\">",
-                    HtmlPresentationHelpers.Encode(transition.From.Value),
-                    " -> ",
-                    HtmlPresentationHelpers.Encode(transition.To.Value),
-                    "</div>"));
-                _ = html.AppendLine("                      <div class=\"bar-track\">");
-                _ = html.AppendLine(string.Concat(
-                    "                        <div class=\"bar-fill\" style=\"width:",
-                    width.ToString("0.##", CultureInfo.InvariantCulture),
-                    "%\"></div>"));
-                _ = html.AppendLine("                      </div>");
-                _ = html.AppendLine(string.Concat(
-                    "                      <div class=\"duration-value\">",
-                    HtmlPresentationHelpers.Encode(FormatDurationWithHours(duration, reportData.Settings.ShowTimeCalculationsInHoursOnly)),
-                    "</div>"));
-                _ = html.AppendLine("                    </div>");
-            }
-
-            _ = html.AppendLine("                  </div>");
-        }
-
+        _ = html.Append(BuildTransitionBars(group, reportData.Settings.ShowTimeCalculationsInHoursOnly));
         _ = html.AppendLine("                </div>");
         _ = html.AppendLine("              </div>");
         _ = html.AppendLine("            </div>");
         return html.ToString();
+    }
+
+    private static string BuildTransitionBars(PathGroup group, bool showHoursOnly)
+    {
+        if (group.P75Transitions.Count == 0)
+        {
+            return "<p class=\"empty-section\">No transitions in this path.</p>";
+        }
+
+        var maxMinutes = Math.Max(MIN_SCALE_MINUTES,
+            group.P75Transitions.Max(static item => item.P75Duration.TotalMinutes));
+        var html = new StringBuilder();
+        _ = html.AppendLine("<div class=\"transition-bars\">");
+        foreach (var transition in group.P75Transitions)
+        {
+            var duration = transition.P75Duration < TimeSpan.Zero
+                ? TimeSpan.Zero : transition.P75Duration;
+            var width = Math.Clamp(duration.TotalMinutes / maxMinutes * 100,
+                MIN_BAR_WIDTH_PERCENT, 100);
+            _ = html.AppendLine("<div class=\"transition-bar-row\">")
+                .Append("<div class=\"transition-label\">")
+                .Append(HtmlPresentationHelpers.Encode(transition.From.Value))
+                .Append(" -> ").Append(HtmlPresentationHelpers.Encode(transition.To.Value))
+                .AppendLine("</div>")
+                .Append("<div class=\"bar-track\"><div class=\"bar-fill\" style=\"width:")
+                .Append(width.ToString("0.##", CultureInfo.InvariantCulture))
+                .AppendLine("%\"></div></div>")
+                .Append("<div class=\"duration-value\">")
+                .Append(HtmlPresentationHelpers.Encode(
+                    FormatDurationWithHours(duration, showHoursOnly)))
+                .AppendLine("</div></div>");
+        }
+
+        return html.AppendLine("</div>").ToString();
     }
 
     private static string FormatDurationWithHours(TimeSpan duration, bool showTimeCalculationsInHoursOnly)
@@ -207,4 +210,7 @@ internal sealed class HtmlPathGroupsSection : IHtmlReportSection
             ? durationLabel
             : $"{durationLabel} ({hoursLabel})";
     }
+
+    private const double MIN_SCALE_MINUTES = 0.001;
+    private const int MIN_BAR_WIDTH_PERCENT = 4;
 }

@@ -16,6 +16,21 @@ internal sealed class HtmlRatiosSection : IHtmlReportSection
         return BuildRatiosSection(presentationData);
     }
 
+    internal static string BuildShortTaskTotals(JiraReportData reportData) =>
+        BuildTableSection(
+            "short-task-totals",
+            "Created and completed tasks",
+            "No task totals available.",
+            MetricColumns,
+            reportData.Ratios.AllTasks is { } tasks
+                ? [
+                    BuildMetricRow("All tasks: Created", tasks.CreatedThisMonth.Value),
+                    BuildMetricRow("All tasks: Done", tasks.MovedToDoneThisMonth.Value)
+                ]
+                : [],
+            defaultSortColumn: 0,
+            compact: true);
+
     private static string BuildRatiosSection(RatioSectionPresentationData presentationData)
     {
         var rows = new List<TableRow>();

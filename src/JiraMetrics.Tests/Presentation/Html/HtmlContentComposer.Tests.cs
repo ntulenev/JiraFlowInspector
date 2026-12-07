@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 
 using FluentAssertions;
 
@@ -53,6 +54,7 @@ public sealed partial class HtmlContentComposerTests
         html.Should().Contain("2026-02-03 23:59:58 +02:00");
         html.Should().Contain("report-nav");
         html.Should().Contain("href=\"#path-groups\"");
+        html.Should().Contain("<a href=\"#qa-short-summary\">QA Short Summary</a>");
         html.Should().Contain("<div class=\"report-nav-group\" data-nav-group=\"qa\">");
         html.Should().Contain("class=\"report-nav-parent\" href=\"#qa-summary\">QA Snapshot</a>");
         html.Should().Contain("<div class=\"report-nav-children\" aria-label=\"QA Snapshot subsections\">");
@@ -100,7 +102,8 @@ public sealed partial class HtmlContentComposerTests
         var navigationHtml = html[navigationStart..navigationEnd];
         var navigationSectionIds = NavigationLinkRegex().Matches(navigationHtml)
             .Select(match => match.Groups["id"].Value);
-        var contentSectionIds = ContentSectionRegex().Matches(html)
+        var shortDetailsStart = html.IndexOf("<div id=\"short-report-details\">", StringComparison.Ordinal);
+        var contentSectionIds = ContentSectionRegex().Matches(html[..shortDetailsStart])
             .Select(match => match.Groups["id"].Value);
         navigationSectionIds.Should().Equal(contentSectionIds);
 
@@ -155,6 +158,7 @@ public sealed partial class HtmlContentComposerTests
             html,
             "id=\"global-incidents\"",
             "id=\"ratios\"",
+            "id=\"qa-short-summary\"",
             "id=\"qa-summary\"",
             "id=\"qa-pickup-summary\"",
             "id=\"qa-pickup-75\"",
@@ -235,6 +239,47 @@ public sealed partial class HtmlContentComposerTests
         unresolvedSection.Should().Contain("data-multi-select-label>Status</span>");
     }
 
+    [Fact(DisplayName = "QA short summary uses period totals, QA samples and test coverage")]
+    [Trait("Category", "Unit")]
+    public void ShortSummaryShowsFieldsFromTheirRespectiveSnapshots()
+    {
+        var html = new HtmlQaShortSummarySection().Compose(CreateReportData());
+        var fields = XElement.Parse(html).Descendants("dt").ToDictionary(
+            label => label.Value, label => label.ElementsAfterSelf().Single().Value);
+
+        fields.Should().HaveCount(38);
+        fields["Done Tasks (Period)"].Should().Be("2");
+        fields["Rejected Tasks (Period)"].Should().Be("1");
+        fields["Open Bugs (All Envs)"].Should().Be("1");
+        fields["Open Production Bugs P1"].Should().Be("1");
+        fields["Done Bugs P4 (All Envs)"].Should().Be("1");
+        fields["Done Production Bugs P4"].Should().Be("0");
+        fields["Rejected Bugs (All Envs)"].Should().Be("0");
+        fields["QA In Progress Tasks"].Should().Be("1");
+        fields["QA Coverage Total Tasks"].Should().Be("1");
+        fields["QA On Hold Tasks"].Should().Be("1");
+        fields["QA On Hold p75 Days"].Should().Be("5.74");
+        fields["Total QA p75 Days"].Should().Be("7");
+        fields["QA In Progress p75 Days"].Should().Be("0.13");
+        fields["Autotest-Covered Tasks"].Should().Be("1");
+        fields["Autotest Coverage Total Tasks"].Should().Be("2");
+    }
+
+    [Fact(DisplayName = "QA short summary distinguishes unavailable data from zero")]
+    [Trait("Category", "Unit")]
+    public void ShortSummaryPreservesAvailableFieldsWhenOptionalLoadsFail()
+    {
+        var report = CreateReportData([
+            new(OptionalReportSection.BugRatio, new ErrorMessage("Bug data unavailable")),
+            new(OptionalReportSection.TestCoverage, new ErrorMessage("Coverage unavailable"))
+        ]);
+        var html = new HtmlQaShortSummarySection().Compose(report);
+
+        html.Should().Contain("<dt>Open Production Bugs P1</dt><dd>N/A</dd>");
+        html.Should().Contain("<dt>Autotest-Covered Tasks</dt><dd>N/A</dd>");
+        html.Should().Contain("<dt>QA In Progress Tasks</dt><dd>1</dd>");
+    }
+
     [Fact(DisplayName = "Compose renders empty-state text when report has no data")]
     [Trait("Category", "Unit")]
     public void ComposeWhenDataIsEmptyRendersEmptyStates()
@@ -256,7 +301,36 @@ public sealed partial class HtmlContentComposerTests
         // Assert
         html.Should().Contain("No issues.");
         html.Should().Contain("No path groups.");
+        html.Should().Contain("No task totals available.");
+        html.Should().Contain("<dt>QA On Hold p75 Days</dt><dd>N/A</dd>");
         html.Should().NotContain("id=\"failures\"");
+    }
+
+    [Fact(DisplayName = "Short report selects the largest group and only Created and Done totals")]
+    [Trait("Category", "Unit")]
+    public void ShortReportUsesGroupSizeAndPeriodCounters()
+    {
+        var source = CreateReportData();
+        var largest = source.Transitions.PathGroups.Single();
+        var smaller = PathGroup.Create(new PathLabel("Other route"), [],
+            [new PercentileTransition(new("Other"), new("Done"), TimeSpan.FromDays(10))]);
+        var data = new JiraReportData
+        {
+            RunContext = source.RunContext,
+            Settings = source.Settings,
+            Ratios = source.Ratios,
+            Transitions = new JiraReportTransitionData { PathGroups = [smaller, largest] }
+        };
+        var bars = HtmlPathGroupsSection.BuildLargestGroupTransitions(data);
+        bars.Should().Contain("Open -> Done").And.Contain("3h (3h)")
+            .And.NotContain("Other").And.NotContain("<h3>Tasks</h3>");
+
+        var table = HtmlRatiosSection.BuildShortTaskTotals(data);
+        var start = table.IndexOf("<tbody>", StringComparison.Ordinal);
+        var end = table.IndexOf("</tbody>", start, StringComparison.Ordinal);
+        var rows = XElement.Parse(table[start..end] + "</tbody>").Elements("tr");
+        rows.Select(row => string.Join(" = ", row.Elements("td").Select(cell => cell.Value)))
+            .Should().Equal("All tasks: Created = 4", "All tasks: Done = 2");
     }
 
     [Fact(DisplayName = "Compose renders optional section failures and omits unavailable data sections")]
@@ -433,8 +507,8 @@ public sealed partial class HtmlContentComposerTests
                         transition.At,
                         transition.SincePrevious)
                 ],
-                TimeSpan.FromHours(3),
-                [new IssueTypeDuration75Summary(new IssueTypeName("Task"), new ItemCount(1), TimeSpan.FromHours(3))],
+                TimeSpan.FromDays(7),
+                [new IssueTypeDuration75Summary(new IssueTypeName("Task"), new ItemCount(1), TimeSpan.FromDays(7))],
                 [
                     new TransitionMeasurementIssue(
                         issue,
@@ -442,8 +516,8 @@ public sealed partial class HtmlContentComposerTests
                         transition.At,
                         transition.SincePrevious)
                 ],
-                TimeSpan.FromHours(3),
-                [new IssueTypeDuration75Summary(new IssueTypeName("Task"), new ItemCount(1), TimeSpan.FromHours(3))]),
+                TimeSpan.FromDays(5.74),
+                [new IssueTypeDuration75Summary(new IssueTypeName("Task"), new ItemCount(1), TimeSpan.FromDays(5.74))]),
                 PathSummary = new PathGroupsSummary(
                 new ItemCount(1),
                 new ItemCount(1),

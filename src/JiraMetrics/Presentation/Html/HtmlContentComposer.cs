@@ -17,6 +17,7 @@ public sealed class HtmlContentComposer : IHtmlContentComposer
             [
                 new HtmlGlobalIncidentsSection(),
                 new HtmlRatiosSection(),
+                new HtmlQaShortSummarySection(),
                 new HtmlQaTransitionAnalysisSection(),
                 new HtmlBugRatiosSection(),
                 new HtmlTestCoverageSection(),

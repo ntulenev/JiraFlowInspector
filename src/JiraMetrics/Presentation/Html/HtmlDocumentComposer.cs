@@ -32,6 +32,9 @@ internal static partial class HtmlDocumentComposer
                 ["__FAILED_ISSUES__"] = reportData.Failures.Count.ToString(CultureInfo.InvariantCulture),
                 ["__NAV__"] = BuildNavigation(contentHtml),
                 ["__CONTENT__"] = contentHtml,
+                ["__LARGEST_GROUP_TRANSITIONS__"] =
+                    HtmlPathGroupsSection.BuildLargestGroupTransitions(reportData),
+                ["__SHORT_TASK_TOTALS__"] = HtmlRatiosSection.BuildShortTaskTotals(reportData),
                 ["__STYLES__"] = HtmlTemplateLoader.LoadReportStyles(),
                 ["__SCRIPT__"] = HtmlTemplateLoader.LoadReportScript()
             });
