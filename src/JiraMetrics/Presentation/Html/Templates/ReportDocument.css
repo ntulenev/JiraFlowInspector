@@ -86,6 +86,31 @@
 
     .table-section { margin-top: 18px; }
 
+    .qa-short-fields {
+      columns: 4 13rem;
+      column-gap: 14px;
+      margin: 0;
+    }
+
+    .qa-short-fields > div {
+      break-inside: avoid;
+      padding-bottom: 8px;
+    }
+
+    .qa-short-fields dt {
+      margin-bottom: 2px;
+      font-size: 0.78rem;
+    }
+
+    .qa-short-fields dd {
+      margin: 0;
+      padding: 6px 9px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
     .info-section { margin-top: 18px; }
 
     .info-panel {

@@ -26,6 +26,7 @@ public sealed class PdfContentComposerTests
             typeof(PdfArchTasksSection),
             typeof(PdfGlobalIncidentsSection),
             typeof(PdfRatiosSection),
+            typeof(PdfQaShortSummarySection),
             typeof(PdfTestCoverageSection),
             typeof(PdfTransitionAnalysisSection),
             typeof(PdfQaTransitionAnalysisSection),

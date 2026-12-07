@@ -10,8 +10,6 @@ namespace JiraMetrics.Presentation;
 /// </summary>
 internal sealed class QaTransitionPresentationData
 {
-    private static readonly string[] _standardPriorities = ["P1", "P2", "P3", "P4"];
-
     private QaTransitionPresentationData(
         int doneCodeIssueCount,
         int rejectedCodeIssueCount,
@@ -200,18 +198,16 @@ internal sealed class QaTransitionPresentationData
     {
         var selectedIssues = issues.ToArray();
         var total = selectedIssues.Length.ToString(CultureInfo.InvariantCulture);
-        var countsByPriority = selectedIssues
-            .Where(static issue => !string.IsNullOrWhiteSpace(issue.Priority))
-            .GroupBy(static issue => issue.Priority!, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(static group => group.Key, static group => group.Count(), StringComparer.OrdinalIgnoreCase);
-        var priorityCounts = _standardPriorities
+        var countsByPriority = BugPriorityCounts.Count(selectedIssues);
+        var priorityCounts = BugPriorityCounts.StandardPriorities
             .Select(priority => new
             {
                 Priority = priority,
                 Count = countsByPriority.GetValueOrDefault(priority)
             })
             .Concat(countsByPriority
-                .Where(static item => !_standardPriorities.Contains(item.Key, StringComparer.OrdinalIgnoreCase))
+                .Where(static item => !BugPriorityCounts.StandardPriorities.Contains(
+                    item.Key, StringComparer.OrdinalIgnoreCase))
                 .Select(static item => new
                 {
                     Priority = item.Key,

@@ -125,6 +125,8 @@ When `Jira:Pdf:Enabled` is `true`, PDF includes:
 - Architecture tasks report (if configured).
 - Global incidents report (if configured).
 - All tasks ratio, bug ratio/details (if configured), and optional internal incidents breakdown.
+- QA Short Summary with period task totals, P1–P4 bug counts across all environments and on production,
+  QA coverage and p75 durations in days, and automated test coverage counts.
 - Automated test coverage (if configured).
 - Transition analysis tables (Done and optional Rejected).
 - QA Snapshot (when enabled; enabled with default transition rules if the section is omitted).
@@ -148,6 +150,8 @@ HTML output includes:
 - Interactive per-table search, column filters, and sorting.
 - Global incidents as the first report section when configured.
 - Task ratios.
+- `QA Short Summary` has its own navigation entry and displays the same fields as the PDF in a responsive grid.
+  Unavailable metrics show `N/A`. Counts of zero are shown as `0`.
 - `QA Snapshot` summary with QA IN PROGRESS, QA hold, testing, bug, finished-task, and optional `AQA Coverage` metrics.
   Its navigation group contains QA IN PROGRESS and QA hold summaries, testing/hold issue tables,
   P75-by-type tables, bug ratio Open/Done/Rejected details, and optional automated test coverage.
