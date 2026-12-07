@@ -1,6 +1,12 @@
 (() => {
       const panels = Array.from(document.querySelectorAll('[data-table-panel]'));
       const navLinks = Array.from(document.querySelectorAll('.report-nav a'));
+      const shortReportToggle = document.getElementById('short-report-toggle');
+      shortReportToggle.hidden = false;
+      shortReportToggle.addEventListener('click', () => {
+        const enabled = document.body.classList.toggle('short-report');
+        shortReportToggle.setAttribute('aria-pressed', String(enabled));
+      });
 
       function parseComparable(value, type) {
         const raw = String(value ?? '').trim();

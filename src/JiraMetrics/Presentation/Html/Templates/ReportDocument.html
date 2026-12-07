@@ -11,7 +11,10 @@ __STYLES__
 <body>
   <div class="page">
     <section class="hero">
-      <h1>JiraFlowInspector HTML Report</h1>
+      <div class="report-heading">
+        <h1>JiraFlowInspector HTML Report</h1>
+        <button class="button" id="short-report-toggle" type="button" aria-pressed="false" aria-controls="report-content" hidden>Short Report</button>
+      </div>
       <div class="hero-subtitle">Interactive copy of the PDF report with per-table sorting and filtering.</div>
       <div class="summary-grid">
         <div class="summary-card"><span class="summary-label">Generated</span><span class="summary-value">__GENERATED_AT__</span></div>
@@ -28,8 +31,15 @@ __STYLES__
 
     <div class="report-layout">
 __NAV__
-      <main class="report-content">
+      <main class="report-content" id="report-content">
 __CONTENT__
+        <div id="short-report-details">
+          <section class="table-section">
+            <div class="section-header"><h2>Transitions in the largest path group</h2></div>
+            <div class="table-panel path-detail">__LARGEST_GROUP_TRANSITIONS__</div>
+          </section>
+__SHORT_TASK_TOTALS__
+        </div>
       </main>
     </div>
   </div>

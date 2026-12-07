@@ -152,6 +152,8 @@ HTML output includes:
 - Task ratios.
 - `QA Short Summary` has its own navigation entry and displays the same fields as the PDF in a responsive grid.
   Unavailable metrics show `N/A`. Counts of zero are shown as `0`.
+- Select **Short Report** to show the QA summary, p75 transition bars for the path group with the most issues,
+  and the period's **All tasks: Created** and **All tasks: Done** totals. Select it again to return to the full report.
 - `QA Snapshot` summary with QA IN PROGRESS, QA hold, testing, bug, finished-task, and optional `AQA Coverage` metrics.
   Its navigation group contains QA IN PROGRESS and QA hold summaries, testing/hold issue tables,
   P75-by-type tables, bug ratio Open/Done/Rejected details, and optional automated test coverage.

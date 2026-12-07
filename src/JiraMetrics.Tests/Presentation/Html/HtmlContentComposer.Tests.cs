@@ -102,7 +102,8 @@ public sealed partial class HtmlContentComposerTests
         var navigationHtml = html[navigationStart..navigationEnd];
         var navigationSectionIds = NavigationLinkRegex().Matches(navigationHtml)
             .Select(match => match.Groups["id"].Value);
-        var contentSectionIds = ContentSectionRegex().Matches(html)
+        var shortDetailsStart = html.IndexOf("<div id=\"short-report-details\">", StringComparison.Ordinal);
+        var contentSectionIds = ContentSectionRegex().Matches(html[..shortDetailsStart])
             .Select(match => match.Groups["id"].Value);
         navigationSectionIds.Should().Equal(contentSectionIds);
 
@@ -300,8 +301,36 @@ public sealed partial class HtmlContentComposerTests
         // Assert
         html.Should().Contain("No issues.");
         html.Should().Contain("No path groups.");
+        html.Should().Contain("No task totals available.");
         html.Should().Contain("<dt>QA On Hold p75 Days</dt><dd>N/A</dd>");
         html.Should().NotContain("id=\"failures\"");
+    }
+
+    [Fact(DisplayName = "Short report selects the largest group and only Created and Done totals")]
+    [Trait("Category", "Unit")]
+    public void ShortReportUsesGroupSizeAndPeriodCounters()
+    {
+        var source = CreateReportData();
+        var largest = source.Transitions.PathGroups.Single();
+        var smaller = PathGroup.Create(new PathLabel("Other route"), [],
+            [new PercentileTransition(new("Other"), new("Done"), TimeSpan.FromDays(10))]);
+        var data = new JiraReportData
+        {
+            RunContext = source.RunContext,
+            Settings = source.Settings,
+            Ratios = source.Ratios,
+            Transitions = new JiraReportTransitionData { PathGroups = [smaller, largest] }
+        };
+        var bars = HtmlPathGroupsSection.BuildLargestGroupTransitions(data);
+        bars.Should().Contain("Open -> Done").And.Contain("3h (3h)")
+            .And.NotContain("Other").And.NotContain("<h3>Tasks</h3>");
+
+        var table = HtmlRatiosSection.BuildShortTaskTotals(data);
+        var start = table.IndexOf("<tbody>", StringComparison.Ordinal);
+        var end = table.IndexOf("</tbody>", start, StringComparison.Ordinal);
+        var rows = XElement.Parse(table[start..end] + "</tbody>").Elements("tr");
+        rows.Select(row => string.Join(" = ", row.Elements("td").Select(cell => cell.Value)))
+            .Should().Equal("All tasks: Created = 4", "All tasks: Done = 2");
     }
 
     [Fact(DisplayName = "Compose renders optional section failures and omits unavailable data sections")]
