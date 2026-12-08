@@ -1,7 +1,11 @@
 using JiraMetrics.API.Mapping;
+using JiraMetrics.Helpers;
 using JiraMetrics.Models;
 using JiraMetrics.Models.Configuration;
 using JiraMetrics.Models.ValueObjects;
+using JiraMetrics.Transport.Models;
+
+using Microsoft.Extensions.Options;
 
 namespace JiraMetrics.API;
 
@@ -14,7 +18,9 @@ internal sealed class JiraReportDataClient : IJiraReportDataClient
     public JiraReportDataClient(
         IJiraSearchExecutor searchExecutor,
         IJiraJqlFacade jqlFacade,
-        IJiraFieldResolver fieldResolver)
+        IJiraFieldResolver fieldResolver,
+        IOptions<AppSettings> settings,
+        ReportRunContext runContext)
     {
         ArgumentNullException.ThrowIfNull(searchExecutor);
         ArgumentNullException.ThrowIfNull(jqlFacade);
@@ -23,6 +29,9 @@ internal sealed class JiraReportDataClient : IJiraReportDataClient
         _searchExecutor = searchExecutor;
         _jqlFacade = jqlFacade;
         _fieldResolver = fieldResolver;
+        ArgumentNullException.ThrowIfNull(settings);
+        _period = settings.Value.ReportPeriod;
+        _runContext = runContext ?? throw new ArgumentNullException(nameof(runContext));
     }
 
     public async Task<IReadOnlyList<ReleaseIssueItem>> GetReleaseIssuesForMonthAsync(
@@ -57,7 +66,10 @@ internal sealed class JiraReportDataClient : IJiraReportDataClient
             rollbackFieldId,
             request.RollbackFieldName,
             environmentFieldId,
-            request.EnvironmentFilter?.FieldName);
+            request.EnvironmentFilter?.FieldName)
+        {
+            CalendarTimeZone = _runContext.JiraTimeZone
+        };
         var issues = await _searchExecutor
             .SearchIssuesAsync(
                 jql,
@@ -65,7 +77,8 @@ internal sealed class JiraReportDataClient : IJiraReportDataClient
                 cancellationToken)
             .ConfigureAwait(false);
 
-        return ReleaseIssueMapper.MapIssues(issues, context);
+        return [.. ReleaseIssueMapper.MapIssues(issues, context)
+            .Where(item => item.ReleaseDate >= _period.Start && item.ReleaseDate < _period.EndExclusive)];
     }
 
     public async Task<IReadOnlyList<ArchTaskItem>> GetArchTasksAsync(
@@ -74,15 +87,59 @@ internal sealed class JiraReportDataClient : IJiraReportDataClient
     {
         ArgumentNullException.ThrowIfNull(settings);
 
-        var jql = _jqlFacade.BuildArchTasksQuery(settings);
-        var issues = await _searchExecutor
-            .SearchIssuesAsync(
-                jql,
-                JiraSearchFields.From("key", "summary", "created", "resolutiondate"),
-                cancellationToken)
-            .ConfigureAwait(false);
+        var window = _runContext.GetWindow(_period);
+        var candidates = new Dictionary<string, JiraIssueKeyResponse>(StringComparer.OrdinalIgnoreCase);
+        var matchingStates = new Dictionary<string, HashSet<ArchTaskResolutionState>>(StringComparer.OrdinalIgnoreCase);
+        var queries = Enum.GetValues<ArchTaskResolutionState>().GroupBy(state => settings.ForResolutionState(_period, state));
+        foreach (var query in queries)
+        {
+            var issues = await _searchExecutor.SearchIssuesAsync(
+                _jqlFacade.BuildArchTasksQuery(query.Key),
+                JiraSearchFields.From("key", "summary", "created", "resolutiondate", "updated"),
+                cancellationToken).ConfigureAwait(false);
+            foreach (var issue in issues)
+            {
+                if (string.IsNullOrWhiteSpace(issue.Key)
+                    || issue.Fields?.Created.ParseNullableDateTimeOffset() is not { } created || !window.Observed(created))
+                {
+                    continue;
+                }
 
-        return JiraSearchIssueMapper.ToArchTaskItems(issues);
+                var key = issue.Key.Trim();
+                candidates[key] = issue;
+                if (!matchingStates.TryGetValue(key, out var states))
+                {
+                    states = [];
+                    matchingStates.Add(key, states);
+                }
+
+                states.UnionWith(query);
+            }
+        }
+
+        var resolutions = new Dictionary<string, DateTimeOffset?>(StringComparer.OrdinalIgnoreCase);
+        var changedLater = candidates.Values.Where(issue => issue.Fields?.Updated.ParseNullableDateTimeOffset() is { } updated
+            && !window.Observed(updated));
+        foreach (var batch in changedLater.Chunk(CHANGELOG_BATCH_SIZE))
+        {
+            var keys = batch.Select(static issue => new IssueKey(issue.Key!)).ToArray();
+            var histories = await _searchExecutor.GetIssueChangelogsAsync(keys, _resolutionFields, cancellationToken)
+                .ConfigureAwait(false);
+            foreach (var issue in batch)
+            {
+                if (issue.Id is not null && histories.TryGetValue(issue.Id, out var history))
+                {
+                    var (at, change) = JiraFieldHistory.Through(history, "resolution", window).LastOrDefault();
+                    if (change is not null)
+                    {
+                        resolutions[issue.Key!.Trim()] = string.IsNullOrWhiteSpace(change.ToStatus) ? null : at;
+                    }
+                }
+            }
+        }
+
+        return [.. JiraSearchIssueMapper.ToArchTaskItems([.. candidates.Values], window, resolutions)
+            .Where(task => matchingStates[task.Key.Value].Contains(task.GetResolutionState(window)))];
     }
 
     public async Task<IReadOnlyList<IssueListItem>> GetUnresolved30DaysTasksAsync(
@@ -168,7 +225,11 @@ internal sealed class JiraReportDataClient : IJiraReportDataClient
             new JiraFieldName(settings.ImpactFieldName),
             urgencyFieldId,
             new JiraFieldName(settings.UrgencyFieldName),
-            additionalFieldIds);
+            additionalFieldIds)
+        {
+            Window = _runContext.GetWindow(_period),
+            CalendarTimeZone = _runContext.JiraTimeZone
+        };
         var issues = await _searchExecutor
             .SearchIssuesAsync(
                 jql,
@@ -193,6 +254,10 @@ internal sealed class JiraReportDataClient : IJiraReportDataClient
             .ConfigureAwait(false);
         return new RoadmapDateFieldReference(fieldId, null);
     }
+    private const int CHANGELOG_BATCH_SIZE = 1000;
+    private static readonly string[] _resolutionFields = ["resolution"];
+    private readonly ReportPeriod _period;
+    private readonly ReportRunContext _runContext;
     private readonly IJiraSearchExecutor _searchExecutor;
     private readonly IJiraJqlFacade _jqlFacade;
     private readonly IJiraFieldResolver _fieldResolver;

@@ -84,7 +84,8 @@ public static class ReleaseIssueMapper
                 var releaseDate = TryParseReleaseDate(
                     issue.Fields,
                     context.ReleaseFieldId,
-                    context.ReleaseDateFieldName);
+                    context.ReleaseDateFieldName,
+                    context.CalendarTimeZone);
                 var status = StatusName.FromNullable(issue.Fields?.Status?.Name);
                 var tasks = CountAllLinkedTasks(issue.Fields);
                 var componentNames = ResolveComponentNames(
@@ -137,7 +138,8 @@ public static class ReleaseIssueMapper
     private static DateOnly? TryParseReleaseDate(
         JiraIssueFieldsResponse? fields,
         JiraFieldId releaseFieldId,
-        JiraFieldName releaseDateFieldName)
+        JiraFieldName releaseDateFieldName,
+        TimeZoneInfo calendarTimeZone)
     {
         if (fields?.AdditionalFields is null || fields.AdditionalFields.Count == 0)
         {
@@ -166,7 +168,7 @@ public static class ReleaseIssueMapper
             return null;
         }
 
-        if (DateOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+        if (DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
         {
             return date;
         }
@@ -177,7 +179,7 @@ public static class ReleaseIssueMapper
             DateTimeStyles.AssumeUniversal,
             out var timestamp))
         {
-            return DateOnly.FromDateTime(timestamp.UtcDateTime);
+            return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(timestamp, calendarTimeZone).DateTime);
         }
 
         return null;

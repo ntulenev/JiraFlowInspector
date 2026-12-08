@@ -27,34 +27,47 @@ public sealed class JiraSearchIssueMapper
     /// </summary>
     /// <param name="issues">Transport issues.</param>
     /// <param name="context">Optional issue list mapping context.</param>
+    /// <param name="finishedStatus">Status at the end of the period for a finished cohort.</param>
     /// <returns>Distinct ordered issue list items.</returns>
     internal static IReadOnlyList<IssueListItem> ToIssueListItems(
         IReadOnlyList<JiraIssueKeyResponse> issues,
-        IssueListMappingContext? context) =>
+        IssueListMappingContext? context,
+        StatusName? finishedStatus = null) =>
         [.. issues
             .Where(static issue => !string.IsNullOrWhiteSpace(issue.Key))
-            .Select(issue => new IssueListItem(
-                new IssueKey(issue.Key!.Trim()),
-                new IssueSummary(
-                    string.IsNullOrWhiteSpace(issue.Fields?.Summary)
-                        ? "No summary"
-                        : issue.Fields.Summary),
-                issue.Fields?.Created.ParseNullableDateTimeOffset(),
-                IsReporducedOnProd(issue, context),
-                issue.Fields?.Priority?.Name,
-                MapIssueLinks(issue, context),
-                issue.Fields?.IssueType?.Name,
-                issue.Fields?.Assignee?.DisplayName,
-                issue.Fields?.Status?.Name))
+            .Select(issue => ToIssueListItem(issue, context, finishedStatus))
             .DistinctBy(static issue => issue.Key.Value, StringComparer.OrdinalIgnoreCase)
             .OrderBy(static issue => issue.Key.Value, StringComparer.OrdinalIgnoreCase)];
+
+    internal static IssueListItem ToIssueListItem(
+        JiraIssueKeyResponse issue,
+        IssueListMappingContext? context,
+        StatusName? finishedStatus) =>
+        new(
+            new IssueKey(issue.Key!.Trim()),
+            new IssueSummary(
+                string.IsNullOrWhiteSpace(issue.Fields?.Summary)
+                    ? "No summary"
+                    : issue.Fields.Summary),
+            issue.Fields?.Created.ParseNullableDateTimeOffset(),
+            IsReporducedOnProd(issue, context),
+            issue.Fields?.Priority?.Name,
+            MapIssueLinks(issue, context),
+            issue.Fields?.IssueType?.Name,
+            issue.Fields?.Assignee?.DisplayName,
+            finishedStatus?.Value ?? issue.Fields?.Status?.Name);
 
     /// <summary>
     /// Maps search issues into architecture task rows.
     /// </summary>
     /// <param name="issues">Transport issues.</param>
+    /// <param name="window">Observation window for this report.</param>
+    /// <param name="resolutions">Resolution times reconstructed from issue histories.</param>
     /// <returns>Distinct ordered architecture task items.</returns>
-    internal static IReadOnlyList<ArchTaskItem> ToArchTaskItems(IReadOnlyList<JiraIssueKeyResponse> issues) =>
+    internal static IReadOnlyList<ArchTaskItem> ToArchTaskItems(
+        IReadOnlyList<JiraIssueKeyResponse> issues,
+        ReportWindow window,
+        IReadOnlyDictionary<string, DateTimeOffset?> resolutions) =>
         [.. issues
             .Where(static issue => !string.IsNullOrWhiteSpace(issue.Key))
             .Select(issue => new
@@ -71,7 +84,9 @@ public sealed class JiraSearchIssueMapper
                 new IssueKey(issue.Key),
                 new IssueSummary(issue.Title),
                 issue.CreatedAt!.Value,
-                issue.ResolvedAt))
+                resolutions.TryGetValue(issue.Key, out var historical) ? historical :
+                    issue.ResolvedAt is { } at && window.Observed(at) ? at : null)
+                { ObservedAt = window.AsOf })
             .DistinctBy(static issue => issue.Key.Value, StringComparer.OrdinalIgnoreCase)
             .OrderBy(static issue => issue.CreatedAt)
             .ThenBy(static issue => issue.Key.Value, StringComparer.OrdinalIgnoreCase)];
@@ -153,12 +168,14 @@ public sealed class JiraSearchIssueMapper
         }
 
         var values = JiraFieldValueParser.Parse(rawValue);
-        return values.Any(static value =>
-            string.Equals(value, "true", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(value, "yes", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(value, "prod", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(value, "production", StringComparison.OrdinalIgnoreCase));
+        return values.Any(IsProductionValue);
     }
+
+    internal static bool IsProductionValue(string? value) =>
+        string.Equals(value, "true", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(value, "yes", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(value, "prod", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(value, "production", StringComparison.OrdinalIgnoreCase);
 
     private static IReadOnlyList<IssueLinkItem> MapIssueLinks(
         JiraIssueKeyResponse issue,

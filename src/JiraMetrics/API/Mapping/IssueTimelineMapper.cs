@@ -31,7 +31,8 @@ public sealed class IssueTimelineMapper : IIssueTimelineMapper
         ArgumentNullException.ThrowIfNull(runContext);
         var resolved = settings.Value;
         _pullRequestFieldName = resolved.PullRequestFieldName ?? string.Empty;
-        _reportGeneratedAt = runContext.GeneratedAt;
+        _runContext = runContext;
+        _settings = resolved;
     }
 
     public IssueTimeline Map(JiraIssueResponse response, IssueKey fallbackKey)
@@ -48,10 +49,29 @@ public sealed class IssueTimelineMapper : IIssueTimelineMapper
             throw new JiraMappingException("Issue created date is missing.");
         }
 
-        var transitions = ParseTransitions(response.Changelog?.Histories ?? [], created);
-
-        var endTime = response.Fields.ResolutionDate.ParseNullableDateTimeOffset()
-            ?? _reportGeneratedAt;
+        var window = _runContext.GetWindow(_settings.ReportPeriod);
+        var statusChanges = JiraFieldHistory.Through(response.Changelog?.Histories ?? [], "status", window)
+            .Select(static item => (
+                item.At,
+                StatusName.FromNullable(item.Change.FromStatus),
+                StatusName.FromNullable(item.Change.ToStatus)))
+            .ToArray();
+        var transitions = _transitionBuilder.BuildTransitions(statusChanges, created);
+        var resolution = response.Fields.ResolutionDate.ParseNullableDateTimeOffset();
+        var endTime = window.AsOf;
+        if (resolution is { } at && window.Observed(at))
+        {
+            endTime = at;
+        }
+        else if (transitions.Count > 0)
+        {
+            var last = transitions[^1];
+            if (string.Equals(last.To.Value, _settings.DoneStatusName.Value, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(last.To.Value, _settings.RejectStatusName?.Value, StringComparison.OrdinalIgnoreCase))
+            {
+                endTime = last.At;
+            }
+        }
 
         return IssueTimeline.Create(
             !string.IsNullOrWhiteSpace(response.Key) ? new IssueKey(response.Key.Trim()) : fallbackKey,
@@ -65,32 +85,6 @@ public sealed class IssueTimelineMapper : IIssueTimelineMapper
             endTime,
             response.Fields.Subtasks.Count,
             HasPullRequest(response.Fields));
-    }
-
-    private IReadOnlyList<TransitionEvent> ParseTransitions(
-        IReadOnlyList<JiraHistoryResponse> histories,
-        DateTimeOffset created)
-    {
-        var rawTransitions = new List<(DateTimeOffset At, StatusName From, StatusName To)>();
-
-        foreach (var history in histories)
-        {
-            if (history.Created.ParseNullableDateTimeOffset() is not { } at)
-            {
-                continue;
-            }
-
-            foreach (var item in history.Items.Where(static item =>
-                         string.Equals(item.Field, "status", StringComparison.OrdinalIgnoreCase)))
-            {
-                rawTransitions.Add((
-                    at,
-                    StatusName.FromNullable(item.FromStatus),
-                    StatusName.FromNullable(item.ToStatus)));
-            }
-        }
-
-        return _transitionBuilder.BuildTransitions(rawTransitions, created);
     }
 
     private bool HasPullRequest(JiraIssueFieldsResponse fields)
@@ -122,7 +116,8 @@ public sealed class IssueTimelineMapper : IIssueTimelineMapper
 
     private readonly TransitionBuilder _transitionBuilder;
     private readonly string _pullRequestFieldName;
-    private readonly DateTimeOffset _reportGeneratedAt;
+    private readonly ReportRunContext _runContext;
+    private readonly AppSettings _settings;
 }
 #pragma warning restore CS1591
 

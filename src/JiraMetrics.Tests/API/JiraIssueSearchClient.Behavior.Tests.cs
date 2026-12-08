@@ -5,6 +5,7 @@ using JiraMetrics.API.FieldResolution;
 using JiraMetrics.API.Jql;
 using JiraMetrics.API.Search;
 using JiraMetrics.Models.Configuration;
+using JiraMetrics.Models;
 using JiraMetrics.Models.ValueObjects;
 using JiraMetrics.Transport.Models;
 
@@ -26,14 +27,14 @@ public sealed class JiraIssueSearchClientBehaviorTests
 
         var firstResponse = new JiraSearchResponse
         {
-            Issues = [new JiraIssueKeyResponse { Key = "AAA-2" }, new JiraIssueKeyResponse { Key = "aaa-1" }],
+            Issues = [FinishedIssue("AAA-2"), FinishedIssue("aaa-1")],
             IsLast = false,
             NextPageToken = "next-1"
         };
 
         var secondResponse = new JiraSearchResponse
         {
-            Issues = [new JiraIssueKeyResponse { Key = "AAA-2" }, new JiraIssueKeyResponse { Key = "AAA-3" }],
+            Issues = [FinishedIssue("AAA-2"), FinishedIssue("AAA-3")],
             IsLast = true,
             NextPageToken = null
         };
@@ -76,7 +77,7 @@ public sealed class JiraIssueSearchClientBehaviorTests
 
         var pageResponse = new JiraSearchResponse
         {
-            Issues = [new JiraIssueKeyResponse { Key = "AAA-1" }],
+            Issues = [],
             IsLast = true,
             NextPageToken = null
         };
@@ -113,7 +114,7 @@ public sealed class JiraIssueSearchClientBehaviorTests
 
         var pageResponse = new JiraSearchResponse
         {
-            Issues = [new JiraIssueKeyResponse { Key = "AAA-1" }],
+            Issues = [],
             IsLast = true,
             NextPageToken = null
         };
@@ -151,7 +152,7 @@ public sealed class JiraIssueSearchClientBehaviorTests
 
         var pageResponse = new JiraSearchResponse
         {
-            Issues = [new JiraIssueKeyResponse { Key = "AAA-1" }],
+            Issues = [],
             IsLast = true,
             NextPageToken = null
         };
@@ -189,7 +190,7 @@ public sealed class JiraIssueSearchClientBehaviorTests
 
         var pageResponse = new JiraSearchResponse
         {
-            Issues = [new JiraIssueKeyResponse { Key = "AAA-1" }],
+            Issues = [],
             IsLast = true,
             NextPageToken = null
         };
@@ -288,6 +289,8 @@ public sealed class JiraIssueSearchClientBehaviorTests
                     Fields = new JiraIssueFieldsResponse
                     {
                         Summary = "Done bug",
+                        Updated = "2026-02-25T10:00:00Z",
+                        Status = new JiraIssueStatusResponse { Name = "Done" },
                         Created = "2026-01-11T10:00:00Z",
                         Priority = new JiraPriorityResponse { Name = "P2" }
                     }
@@ -320,7 +323,7 @@ public sealed class JiraIssueSearchClientBehaviorTests
         issues[0].CreatedAt.Should().Be(new DateTimeOffset(2026, 1, 11, 10, 0, 0, TimeSpan.Zero));
         issues[0].Priority.Should().Be("P2");
         capturedUrl.Should().Contain("status");
-        capturedUrl.Should().Contain("status%20%3D%20%22Done%22");
+        capturedUrl.Should().NotContain("status%20%3D%20%22Done%22");
         capturedUrl.Should().Contain("fields=key,summary,created,priority");
     }
 
@@ -467,6 +470,8 @@ public sealed class JiraIssueSearchClientBehaviorTests
                     Fields = new JiraIssueFieldsResponse
                     {
                         Summary = "Covered supertask",
+                        Updated = "2026-02-25T10:00:00Z",
+                        Status = new JiraIssueStatusResponse { Name = "Done" },
                         IssueLinks =
                         [
                             new JiraIssueLinkResponse
@@ -507,7 +512,17 @@ public sealed class JiraIssueSearchClientBehaviorTests
         issues[0].IssueLinks[0].Key.Value.Should().Be("QA-7618");
         issues[0].IssueLinks[0].RelationName.Should().Be("is tested by");
     }
-    private static IOptions<AppSettings> CreateSettings(
+    private static JiraIssueKeyResponse FinishedIssue(string key) => new()
+    {
+        Key = key,
+        Fields = new JiraIssueFieldsResponse
+        {
+            Updated = "2026-02-25T10:00:00Z",
+            Status = new JiraIssueStatusResponse { Name = "Done" }
+        }
+    };
+
+    internal static IOptions<AppSettings> CreateSettings(
         bool excludeWeekend = false,
         IReadOnlyList<DateOnly>? excludedDays = null,
         string? customFieldName = null,
@@ -548,6 +563,8 @@ public sealed class JiraIssueSearchClientBehaviorTests
                 new ReleaseIssuesJqlBuilder(resolvedSettings),
                 new ArchTasksJqlBuilder(resolvedSettings),
                 new GlobalIncidentsJqlBuilder(resolvedSettings)),
-            new JiraFieldResolver(transport));
+            new JiraFieldResolver(transport),
+            resolvedSettings,
+            new ReportRunContext(DateTimeOffset.MaxValue));
     }
 }

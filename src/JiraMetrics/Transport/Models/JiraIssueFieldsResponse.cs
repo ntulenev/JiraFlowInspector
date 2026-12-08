@@ -21,6 +21,12 @@ public sealed class JiraIssueFieldsResponse
     public string? Created { get; init; }
 
     /// <summary>
+    /// Gets the last update timestamp.
+    /// </summary>
+    [JsonPropertyName("updated")]
+    public string? Updated { get; init; }
+
+    /// <summary>
     /// Gets issue resolution timestamp.
     /// </summary>
     [JsonPropertyName("resolutiondate")]

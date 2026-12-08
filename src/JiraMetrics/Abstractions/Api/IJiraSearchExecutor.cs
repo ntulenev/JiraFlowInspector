@@ -50,6 +50,18 @@ public interface IJiraSearchExecutor
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// Loads paged changelogs for the specified fields, keyed by immutable issue id.
+    /// </summary>
+    /// <param name="issueKeys">Issues to retrieve.</param>
+    /// <param name="fieldIds">Jira field identifiers to include.</param>
+    /// <param name="cancellationToken">Token for canceling the request.</param>
+    /// <returns>All matching changes for the requested issues.</returns>
+    Task<IReadOnlyDictionary<string, IReadOnlyList<JiraHistoryResponse>>> GetIssueChangelogsAsync(
+        IReadOnlyList<IssueKey> issueKeys,
+        IReadOnlyList<string> fieldIds,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Executes a paged search query.
     /// </summary>
     /// <param name="jql">The <paramref name="jql"/> value.</param>

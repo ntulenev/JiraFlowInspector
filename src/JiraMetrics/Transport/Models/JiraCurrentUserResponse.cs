@@ -8,6 +8,12 @@ namespace JiraMetrics.Transport.Models;
 public sealed class JiraCurrentUserResponse
 {
     /// <summary>
+    /// Gets the time zone used by Jira to interpret calendar dates in JQL.
+    /// </summary>
+    [JsonPropertyName("timeZone")]
+    public string? TimeZone { get; init; }
+
+    /// <summary>
     /// Gets user display name.
     /// </summary>
     [JsonPropertyName("displayName")]

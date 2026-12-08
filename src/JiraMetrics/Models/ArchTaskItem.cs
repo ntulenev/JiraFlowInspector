@@ -46,6 +46,12 @@ public sealed record ArchTaskItem
     /// </summary>
     public DateTimeOffset? ResolvedAt { get; }
 
+    internal ArchTaskResolutionState GetResolutionState(ReportWindow window) =>
+        ResolvedAt is null ? ArchTaskResolutionState.Open :
+            ResolvedAt < window.Start ? ArchTaskResolutionState.ResolvedBeforePeriod : ArchTaskResolutionState.ResolvedDuringPeriod;
+
+    internal DateTimeOffset? ObservedAt { get; init; }
+
     /// <summary>
     /// Gets whether issue is resolved.
     /// </summary>
@@ -58,7 +64,7 @@ public sealed record ArchTaskItem
     /// <returns>Elapsed duration.</returns>
     public TimeSpan GetElapsed(DateTimeOffset now)
     {
-        var finishAt = ResolvedAt ?? now;
+        var finishAt = ResolvedAt ?? ObservedAt ?? now;
         return finishAt <= CreatedAt ? TimeSpan.Zero : finishAt - CreatedAt;
     }
 }

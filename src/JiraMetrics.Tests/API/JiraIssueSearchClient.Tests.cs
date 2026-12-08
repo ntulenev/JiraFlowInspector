@@ -1,6 +1,7 @@
 using FluentAssertions;
 
 using JiraMetrics.API;
+using JiraMetrics.Models;
 using JiraMetrics.Models.ValueObjects;
 
 using Moq;
@@ -115,9 +116,11 @@ public sealed class JiraIssueSearchClientTests
         var fieldResolver = new Mock<IJiraFieldResolver>(MockBehavior.Strict).Object;
 
         // Act
-        Action nullSearchExecutor = () => _ = new JiraIssueSearchClient(null!, jqlFacade, fieldResolver);
-        Action nullJqlFacade = () => _ = new JiraIssueSearchClient(searchExecutor, null!, fieldResolver);
-        Action nullFieldResolver = () => _ = new JiraIssueSearchClient(searchExecutor, jqlFacade, null!);
+        var settings = JiraIssueSearchClientBehaviorTests.CreateSettings();
+        var run = new ReportRunContext(DateTimeOffset.MaxValue);
+        Action nullSearchExecutor = () => _ = new JiraIssueSearchClient(null!, jqlFacade, fieldResolver, settings, run);
+        Action nullJqlFacade = () => _ = new JiraIssueSearchClient(searchExecutor, null!, fieldResolver, settings, run);
+        Action nullFieldResolver = () => _ = new JiraIssueSearchClient(searchExecutor, jqlFacade, null!, settings, run);
 
         // Assert
         nullSearchExecutor.Should().Throw<ArgumentNullException>();
@@ -132,7 +135,9 @@ public sealed class JiraIssueSearchClientTests
             Sut = new JiraIssueSearchClient(
                 SearchExecutor.Object,
                 JqlFacade.Object,
-                FieldResolver.Object);
+                FieldResolver.Object,
+                JiraIssueSearchClientBehaviorTests.CreateSettings(),
+                new ReportRunContext(DateTimeOffset.MaxValue));
         }
 
         public Mock<IJiraSearchExecutor> SearchExecutor { get; } = new(MockBehavior.Strict);

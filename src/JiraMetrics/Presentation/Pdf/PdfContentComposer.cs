@@ -53,6 +53,7 @@ public sealed class PdfContentComposer : IPdfContentComposer
         ArgumentNullException.ThrowIfNull(reportData);
 
         column.Spacing(10);
+        _ = column.Item().Text(PresentationFormatting.PERIOD_DATA_NOTE).FontSize(8);
 
         foreach (var section in Sections)
         {

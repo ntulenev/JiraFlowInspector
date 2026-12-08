@@ -67,15 +67,16 @@ public static class GlobalIncidentMapper
             .Where(static issue => !string.IsNullOrWhiteSpace(issue.Key))
             .Select(issue =>
             {
-                var startedAt = TryParseConfiguredDateTimeField(issue.Fields, context.IncidentStartFields);
-                if (!startedAt.HasValue)
+                var startedAt = TryParseConfiguredDateTimeField(issue.Fields, context.IncidentStartFields, context.CalendarTimeZone);
+                if (startedAt is not { } start || context.Window?.Includes(start) == false)
                 {
                     return null;
                 }
 
                 var recoveredAt = TryParseConfiguredDateTimeField(
                     issue.Fields,
-                    context.IncidentRecoveryFields);
+                    context.IncidentRecoveryFields,
+                    context.CalendarTimeZone);
                 var impact = ResolveFieldDisplayValue(
                     issue.Fields,
                     context.ImpactFieldId,
@@ -93,7 +94,7 @@ public static class GlobalIncidentMapper
                             ? "No summary"
                             : issue.Fields.Summary),
                     startedAt,
-                    recoveredAt,
+                    recoveredAt is { } recovery && context.Window?.Observed(recovery) == false ? null : recoveredAt,
                     impact,
                     urgency,
                     additionalFields);
@@ -117,14 +118,16 @@ public static class GlobalIncidentMapper
 
     private static DateTimeOffset? TryParseConfiguredDateTimeField(
         JiraIssueFieldsResponse? fields,
-        IReadOnlyList<ResolvedJiraField> fieldCandidates)
+        IReadOnlyList<ResolvedJiraField> fieldCandidates,
+        TimeZoneInfo calendarTimeZone)
     {
         foreach (var fieldCandidate in fieldCandidates)
         {
             var resolvedDateTime = TryParseConfiguredDateTimeField(
                 fields,
                 fieldCandidate.FieldId,
-                fieldCandidate.FieldName);
+                fieldCandidate.FieldName,
+                calendarTimeZone);
             if (resolvedDateTime.HasValue)
             {
                 return resolvedDateTime;
@@ -137,7 +140,8 @@ public static class GlobalIncidentMapper
     private static DateTimeOffset? TryParseConfiguredDateTimeField(
         JiraIssueFieldsResponse? fields,
         JiraFieldId? fieldId,
-        JiraFieldName? fieldName)
+        JiraFieldName? fieldName,
+        TimeZoneInfo calendarTimeZone)
     {
         if (fields?.AdditionalFields is null || fields.AdditionalFields.Count == 0)
         {
@@ -161,6 +165,11 @@ public static class GlobalIncidentMapper
 
         var resolvedValue = resolvedValues[0];
 
+        if (DateOnly.TryParseExact(resolvedValue, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+        {
+            return TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(TimeOnly.MinValue), calendarTimeZone);
+        }
+
         if (DateTimeOffset.TryParseExact(
                 resolvedValue,
                 "yyyy-MM-dd HH:mm",
@@ -178,15 +187,6 @@ public static class GlobalIncidentMapper
                 out var parsedDateTime))
         {
             return parsedDateTime;
-        }
-
-        if (DateOnly.TryParse(
-            resolvedValue,
-            CultureInfo.InvariantCulture,
-            DateTimeStyles.None,
-            out var dateOnly))
-        {
-            return new DateTimeOffset(dateOnly.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         }
 
         return null;

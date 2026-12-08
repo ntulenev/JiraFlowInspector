@@ -37,7 +37,7 @@ It analyzes how issues move across statuses, highlights bug/release metrics, and
    If none are configured, current UTC month is used.
 4. Loads keys for issues that:
    `status CHANGED TO "<DoneStatusName>"` in the selected report period
-   and currently have `status = "<DoneStatusName>"`.
+   and ended that period in the configured status.
 5. Optionally loads keys for `RejectStatusName` with the same final-status rule.
 6. In parallel, loads the all-task ratio and configured optional datasets: releases,
    architecture tasks, global incidents, bug ratio, internal incidents, automated test coverage,
@@ -50,8 +50,15 @@ It analyzes how issues move across statuses, highlights bug/release metrics, and
 
 ## Important Behavior Rules
 
-- Final status is required for done/rejected searches:
-  issues that were moved to Done (or Reject) and later reopened are excluded.
+- The reporting window includes the first day and excludes midnight at the start of the following period,
+  in the authenticated Jira profile's time zone. For an ongoing period the observation time is report generation.
+- Created counts use the creation timestamp. Done and Rejected count distinct issues whose last status change
+  in the window ended in that status, including issues created before the window. Reopening after the window
+  preserves that completion. Reopening within the window removes it unless the issue finishes again before the cutoff.
+- Timeline paths, QA transitions and durations retain earlier work on included issues and stop at the cutoff.
+  Bug priority, the production marker and automated-test links use Jira's field history.
+- Project, team and issue-type filters, issue titles, PR indicators, subtask counts, release metadata and incident
+  attributes use current Jira values. The report identifies these fields alongside the period.
 - `CreatedAfter` applies to transition analytics key search only.
 - Use either `MonthLabel` or `From` + `To` for the main report period, but not both at the same time.
 - `CustomFieldName` + `CustomFieldValue` are applied only when both are provided.
@@ -73,7 +80,7 @@ It analyzes how issues move across statuses, highlights bug/release metrics, and
   all releases in the selected report period by `ProjectLabel`, with tasks/components/environment details.
 - Architecture tasks report (optional):
   tasks loaded by configured JQL, with `Created At`, `Resolved At`, and `Days in work`.
-  Open tasks use `Created At -> now`; resolved tasks use `Created At -> Resolved At`.
+  Open tasks use `Created At -> observation time`; resolved tasks use `Created At -> Resolved At`.
   Open items are highlighted in red in console and PDF.
 - Global incidents report (optional):
   incidents in the selected report period by configured namespace/project and optional JQL filter.
@@ -178,7 +185,7 @@ Jira issue identifiers are clickable links in HTML tables.
 ### Transition Analytics
 
 - Source set:
-  issues moved to `DoneStatusName` during the selected report period and currently in that status.
+  issues moved to `DoneStatusName` during the selected report period and in that status at the end of the period.
 - If `RejectStatusName` configured:
   rejected source set is loaded similarly.
 - Issue types are filtered after loading timelines.
@@ -207,9 +214,9 @@ Jira issue identifiers are clickable links in HTML tables.
 - Open in the selected period:
   bug issues created in the selected period and not in the finished set.
 - Done in the selected period:
-  bug issues moved to `DoneStatusName` in the selected period and currently in done status.
+  bug issues moved to `DoneStatusName` in the selected period and in done status at period end.
 - Rejected in the selected period:
-  bug issues moved to `RejectStatusName` in the selected period and currently in rejected status.
+  bug issues moved to `RejectStatusName` in the selected period and in rejected status at period end.
 - Finished in the selected period:
   union of Done and Rejected issue keys.
 - Finished / Created:
@@ -245,7 +252,7 @@ Example:
 Calculation:
 
 - Denominator:
-  issues from `TeamTasks.ProjectKey` whose type is in `IssueTypes`, moved to `DoneStatusName` during the selected report period, and currently still in `DoneStatusName`.
+  issues from `TeamTasks.ProjectKey` whose type is in `IssueTypes`, moved to `DoneStatusName` during the selected report period, and in `DoneStatusName` at period end.
 - Numerator:
   denominator issues that have an issue link with relation text equal to `LinkName` and linked issue key from `TestProjectKey`.
 - Coverage:
@@ -297,9 +304,11 @@ When `ReleaseReport.ComponentsFieldName` is configured, report also shows
 
 Architecture tasks query uses the raw `ArchTasks.Jql` value.
 
-- You can provide a fixed JQL query.
+- Use `{{OpenOrResolvedInPeriod}}` for tasks open at the end of the period or resolved during it.
+  The bundled legacy expression `(resolved IS EMPTY OR {{MonthResolvedClause}})` selects the same cohort.
+  Fixed JQL runs as configured. Jira evaluates its field predicates when the report runs.
 - You can also provide a JQL template using `{{MonthResolvedClause}}`.
-  Despite its legacy name, the placeholder is replaced with the selected report-period clause for resolved-date filtering.
+  It selects tasks whose resolution at the cutoff was set during the selected period, including tasks reopened later.
 
 Per task row:
 
@@ -308,7 +317,7 @@ Per task row:
 - `Resolved At`:
   Jira resolution timestamp, or `-` when task is still open.
 - `Days in work`:
-  `Resolved At - Created At` for resolved tasks, or `now - Created At` for open tasks.
+  `Resolved At - Created At` for resolved tasks, or elapsed time up to the observation time for open tasks.
 - Open tasks are rendered in red in the `Days in work` column.
 - Summary line shows `Total tasks`, `Resolved`, and `Open`.
 
@@ -319,7 +328,7 @@ Global incidents query uses:
 - `project = GlobalIncidents.Namespace`
 - `IncidentStartFieldName` in the selected report period
 - if `IncidentStartFallbackFieldName` is configured:
-  incident also matches when the fallback start field is in the selected report period
+  the fallback supplies the date when the primary field is empty or unparseable
 - optional raw `JqlFilter` clause
 - fallback text-term filters derived from `SearchPhrase` when `JqlFilter` is not configured
 
@@ -329,7 +338,7 @@ Per incident row:
   first non-empty value from `IncidentStartFieldName`, then `IncidentStartFallbackFieldName`
 - `Incident Recovery UTC`
   first non-empty value from `IncidentRecoveryFieldName`, then `IncidentRecoveryFallbackFieldName`
-- `Duration` (recovery minus start when both timestamps are present)
+- `Duration` (recovery minus start when recovery is observable by the cutoff)
 - `Impact`
 - `Urgency`
 - optional configured `AdditionalFieldNames` rendered in one column
@@ -450,7 +459,7 @@ All options live under `Jira`.
 - `ArchTasks.Jql` (`string`, required when `ArchTasks` used):
   raw JQL or JQL template used to load architecture-review items.
   Example:
-  `project = CORE AND type = "Architecture Review" AND (resolved IS EMPTY OR {{MonthResolvedClause}}) ORDER BY created ASC`
+  `project = CORE AND type = "Architecture Review" AND {{OpenOrResolvedInPeriod}} ORDER BY created ASC`
 - `Unresolved30DaysTasks` (`object`, optional):
   enables the current unresolved-task snapshot when it contains a non-empty `Jql`.
 - `Unresolved30DaysTasks.Jql` (`string`, optional):
@@ -621,7 +630,7 @@ Notes:
       }
     },
     "ArchTasks": {
-      "Jql": "project = CORE AND type = \"Architecture Review\" AND (resolved IS EMPTY OR {{MonthResolvedClause}}) ORDER BY created ASC"
+      "Jql": "project = CORE AND type = \"Architecture Review\" AND {{OpenOrResolvedInPeriod}} ORDER BY created ASC"
     },
     "Unresolved30DaysTasks": {
       "Jql": "project = AAA AND statusCategory != Done AND created <= -30d ORDER BY created ASC"

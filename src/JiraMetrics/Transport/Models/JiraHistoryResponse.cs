@@ -8,6 +8,13 @@ namespace JiraMetrics.Transport.Models;
 public sealed class JiraHistoryResponse
 {
     /// <summary>
+    /// Gets the change group id used to order events with the same timestamp.
+    /// </summary>
+    [JsonPropertyName("id")]
+    [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    public long Id { get; init; }
+
+    /// <summary>
     /// Gets history creation timestamp.
     /// </summary>
     [JsonPropertyName("created")]

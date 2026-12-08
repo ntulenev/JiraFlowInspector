@@ -1,4 +1,5 @@
 using JiraMetrics.API.FieldResolution;
+using JiraMetrics.Models;
 using JiraMetrics.Models.ValueObjects;
 
 namespace JiraMetrics.API.Mapping;
@@ -20,4 +21,9 @@ public sealed record GlobalIncidentMappingContext(
     JiraFieldName ImpactFieldName,
     JiraFieldId? UrgencyFieldId,
     JiraFieldName UrgencyFieldName,
-    IReadOnlyDictionary<JiraFieldName, JiraFieldId?> AdditionalFieldIds);
+    IReadOnlyDictionary<JiraFieldName, JiraFieldId?> AdditionalFieldIds)
+{
+    internal TimeZoneInfo CalendarTimeZone { get; init; } = TimeZoneInfo.Utc;
+
+    internal ReportWindow? Window { get; init; }
+}

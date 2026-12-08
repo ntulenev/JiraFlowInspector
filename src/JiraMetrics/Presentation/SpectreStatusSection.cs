@@ -31,6 +31,7 @@ internal sealed class SpectreStatusSection
     {
         var periodLabel = reportPeriod.IsMonthBased ? "Month label" : "Date range";
         AnsiConsole.MarkupLine($"[grey]{periodLabel}:[/] {Markup.Escape(reportPeriod.Label)}");
+        AnsiConsole.MarkupLine($"[grey]{PresentationFormatting.PERIOD_DATA_NOTE}[/]");
         if (createdAfter is { } value)
         {
             AnsiConsole.MarkupLine($"[grey]Created after:[/] {Markup.Escape(value.ToString())}");

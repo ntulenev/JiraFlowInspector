@@ -1,7 +1,9 @@
+using JiraMetrics.Models.ValueObjects;
+
 namespace JiraMetrics.Models;
 
 /// <summary>
-/// Immutable context shared by every stage of a single report run.
+/// Time context shared by every stage of a single report run.
 /// </summary>
 public sealed record ReportRunContext
 {
@@ -18,6 +20,15 @@ public sealed record ReportRunContext
     /// Gets the timestamp captured for the report run.
     /// </summary>
     public DateTimeOffset GeneratedAt { get; }
+
+    internal TimeZoneInfo JiraTimeZone { get; set; } = TimeZoneInfo.Utc;
+
+    internal ReportWindow GetWindow(ReportPeriod period)
+    {
+        var start = TimeZoneInfo.ConvertTimeToUtc(period.Start.ToDateTime(TimeOnly.MinValue), JiraTimeZone);
+        var end = TimeZoneInfo.ConvertTimeToUtc(period.EndExclusive.ToDateTime(TimeOnly.MinValue), JiraTimeZone);
+        return new ReportWindow(start, end, GeneratedAt < end ? GeneratedAt : end);
+    }
 
     /// <summary>
     /// Creates a context using the supplied time provider.
