@@ -4,8 +4,8 @@ using JiraMetrics.API;
 using JiraMetrics.API.FieldResolution;
 using JiraMetrics.API.Jql;
 using JiraMetrics.API.Search;
-using JiraMetrics.Models.Configuration;
 using JiraMetrics.Models;
+using JiraMetrics.Models.Configuration;
 using JiraMetrics.Models.ValueObjects;
 using JiraMetrics.Transport.Models;
 
@@ -466,7 +466,7 @@ public sealed class JiraIssueSearchClientBehaviorTests
             [
                 new JiraIssueKeyResponse
                 {
-                    Key = "ADF-19423",
+                    Key = "APP-12",
                     Fields = new JiraIssueFieldsResponse
                     {
                         Summary = "Covered supertask",
@@ -477,7 +477,7 @@ public sealed class JiraIssueSearchClientBehaviorTests
                             new JiraIssueLinkResponse
                             {
                                 Type = new JiraIssueLinkTypeResponse { Inward = "is tested by" },
-                                InwardIssue = new JiraIssueLinkIssueResponse { Key = "QA-7618" }
+                                InwardIssue = new JiraIssueLinkIssueResponse { Key = "QA-8" }
                             }
                         ]
                     }
@@ -499,7 +499,7 @@ public sealed class JiraIssueSearchClientBehaviorTests
 
         // Act
         var issues = await client.GetIssuesMovedToDoneThisMonthAsync(
-            new ProjectKey("ADF"),
+            new ProjectKey("APP"),
             new StatusName("Done"),
             [new IssueTypeName("SuperTask")],
             cts.Token,
@@ -509,7 +509,7 @@ public sealed class JiraIssueSearchClientBehaviorTests
         capturedUrl.Should().Contain("issuelinks");
         issues.Should().ContainSingle();
         issues[0].IssueLinks.Should().ContainSingle();
-        issues[0].IssueLinks[0].Key.Value.Should().Be("QA-7618");
+        issues[0].IssueLinks[0].Key.Value.Should().Be("QA-8");
         issues[0].IssueLinks[0].RelationName.Should().Be("is tested by");
     }
     private static JiraIssueKeyResponse FinishedIssue(string key) => new()

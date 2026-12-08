@@ -1,20 +1,32 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using System.Text;
 
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 Console.OutputEncoding = Encoding.UTF8;
-WriteStartupMessage("Starting Jira Transition Analytics...");
+var version = typeof(Program).Assembly
+    .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
+WriteStartupMessage($"JiraFlowInspector {version}");
 WriteStartupMessage("Loading configuration and building application host...");
 
-var builder = Host.CreateApplicationBuilder(args);
+const string settingsFileName = "appsettings.json";
+var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+{
+    Args = args,
+    ContentRootPath = File.Exists(settingsFileName)
+        ? Directory.GetCurrentDirectory()
+        : AppContext.BaseDirectory
+});
 
-builder.Configuration.AddJsonFile("appsettings.json", optional: false, reloadOnChange: false);
+// The composition root passes the host configuration to the options registration.
+#pragma warning disable RS0030
+builder.Services.AddJiraConfiguration(builder.Configuration);
+#pragma warning restore RS0030
 
 builder.Services
-    .AddJiraConfiguration(builder.Configuration)
     .AddJiraTransport()
     .AddJiraApi()
     .AddJiraLogic()
@@ -25,7 +37,16 @@ builder.Services
 
 using var host = builder.Build();
 WriteStartupMessage("Application host built. Starting services...");
-await host.StartAsync().ConfigureAwait(false);
+try
+{
+    await host.StartAsync().ConfigureAwait(false);
+}
+catch (OptionsValidationException ex)
+{
+    WriteStartupMessage($"Invalid Jira configuration. {ex.Message}");
+    return (int)JiraApplicationExitCode.ReportLoadFailed;
+}
+
 WriteStartupMessage("Services started. Launching Jira workflow...");
 
 var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();

@@ -85,10 +85,7 @@ public sealed class SpectreJiraPresentationService : IJiraPresentationService, I
     }
 
     /// <inheritdoc />
-    public void ShowAuthenticationFailed(ErrorMessage errorMessage)
-    {
-        _statusSection.ShowAuthenticationFailed(errorMessage);
-    }
+    public void ShowAuthenticationFailed(ErrorMessage errorMessage) => _statusSection.ShowAuthenticationFailed(errorMessage);
 
     /// <inheritdoc />
     public void ShowReportPeriodContext(ReportPeriod reportPeriod, CreatedAfterDate? createdAfter) =>

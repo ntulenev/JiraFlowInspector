@@ -85,7 +85,7 @@ public sealed class AppSettingsFactoryTests
             ReleaseReport = new ReleaseReportOptions
             {
                 ReleaseProjectKey = "RLS",
-                ProjectLabel = "Processing",
+                ProjectLabel = "Platform",
                 ReleaseDateFieldName = "Change completion date"
             },
             ArchTasks = new ArchTasksReportOptions
@@ -105,7 +105,7 @@ public sealed class AppSettingsFactoryTests
             },
             GlobalIncidents = new GlobalIncidentsReportOptions
             {
-                SearchPhrase = "ORX"
+                SearchPhrase = "API"
             },
             Pdf = new PdfOptions
             {
@@ -222,7 +222,7 @@ public sealed class AppSettingsFactoryTests
             },
             ReleaseReport = new ReleaseReportOptions
             {
-                ProjectLabel = "Processing"
+                ProjectLabel = "Platform"
             }
         };
 

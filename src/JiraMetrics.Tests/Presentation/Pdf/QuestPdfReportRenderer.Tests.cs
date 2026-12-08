@@ -70,7 +70,7 @@ public sealed class QuestPdfReportRendererTests
         fileStore.Verify(x => x.Save(It.IsAny<string>(), It.IsAny<IDocument>()), Times.Never);
         launcher.Verify(x => x.Open(It.IsAny<string>()), Times.Never);
         composer.Verify(
-            x => x.ComposeContent(It.IsAny<QuestPDF.Fluent.ColumnDescriptor>(), It.IsAny<JiraReportData>()),
+            x => x.ComposeContent(It.IsAny<ColumnDescriptor>(), It.IsAny<JiraReportData>()),
             Times.Never);
         outputs.Should().BeEmpty();
     }
@@ -96,7 +96,7 @@ public sealed class QuestPdfReportRendererTests
         var composer = new Mock<IPdfContentComposer>(MockBehavior.Strict);
         composer
             .Setup(x => x.ComposeContent(
-                It.Is<QuestPDF.Fluent.ColumnDescriptor>(column => column != null),
+                It.Is<ColumnDescriptor>(column => column != null),
                 It.Is<JiraReportData>(data => ReferenceEquals(data, reportData))))
             .Callback(() => composeCalls++);
 
@@ -154,7 +154,7 @@ public sealed class QuestPdfReportRendererTests
         var composer = new Mock<IPdfContentComposer>(MockBehavior.Strict);
         composer
             .Setup(x => x.ComposeContent(
-                It.IsAny<QuestPDF.Fluent.ColumnDescriptor>(),
+                It.IsAny<ColumnDescriptor>(),
                 It.Is<JiraReportData>(data => ReferenceEquals(data, reportData))));
 
         var savedPaths = new List<string>();
@@ -200,7 +200,7 @@ public sealed class QuestPdfReportRendererTests
         var composer = new Mock<IPdfContentComposer>(MockBehavior.Strict);
         composer
             .Setup(x => x.ComposeContent(
-                It.IsAny<QuestPDF.Fluent.ColumnDescriptor>(),
+                It.IsAny<ColumnDescriptor>(),
                 It.Is<JiraReportData>(data => ReferenceEquals(data, reportData))));
 
         var fileStore = new Mock<IPdfReportFileStore>(MockBehavior.Strict);
@@ -260,8 +260,8 @@ public sealed class QuestPdfReportRendererTests
             new MonthLabel("2026-02"),
             createdAfter: null,
             issueTypes: [new IssueTypeName("Task"), new IssueTypeName("Bug")],
-            customFieldName: "ADF Team",
-            customFieldValue: "Processing",
+            customFieldName: "APP Team",
+            customFieldValue: "Platform",
             excludeWeekend: false,
             bugIssueNames: [new IssueTypeName("Bug")],
             pdfReport: new PdfReportSettings(pdfEnabled, outputPath, openAfterGeneration),

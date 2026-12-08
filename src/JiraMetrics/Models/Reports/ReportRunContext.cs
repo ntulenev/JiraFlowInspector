@@ -1,3 +1,4 @@
+using JiraMetrics.Helpers;
 using JiraMetrics.Models.ValueObjects;
 
 namespace JiraMetrics.Models;
@@ -25,8 +26,8 @@ public sealed record ReportRunContext
 
     internal ReportWindow GetWindow(ReportPeriod period)
     {
-        var start = TimeZoneInfo.ConvertTimeToUtc(period.Start.ToDateTime(TimeOnly.MinValue), JiraTimeZone);
-        var end = TimeZoneInfo.ConvertTimeToUtc(period.EndExclusive.ToDateTime(TimeOnly.MinValue), JiraTimeZone);
+        var start = DateTimeOffsetHelpers.StartOfDay(period.Start, JiraTimeZone);
+        var end = DateTimeOffsetHelpers.StartOfDay(period.EndExclusive, JiraTimeZone);
         return new ReportWindow(start, end, GeneratedAt < end ? GeneratedAt : end);
     }
 

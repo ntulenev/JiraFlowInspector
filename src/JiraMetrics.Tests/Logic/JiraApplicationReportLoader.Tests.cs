@@ -8,6 +8,8 @@ using JiraMetrics.Models;
 using JiraMetrics.Models.Configuration;
 using JiraMetrics.Models.ValueObjects;
 
+using Microsoft.Extensions.Options;
+
 using Moq;
 
 namespace JiraMetrics.Tests.Logic;
@@ -38,7 +40,7 @@ public sealed class JiraApplicationReportLoaderTests
             .ReturnsAsync(testCoverage);
 
         var sut = new JiraApplicationReportLoader(
-            settings,
+            Options.Create(settings),
             dataFacade.Object);
 
         // Act
@@ -65,7 +67,7 @@ public sealed class JiraApplicationReportLoaderTests
             .ThrowsAsync(new JsonException("Invalid incident response."));
 
         var sut = new JiraApplicationReportLoader(
-            settings,
+            Options.Create(settings),
             dataFacade.Object);
 
         // Act
@@ -95,7 +97,7 @@ public sealed class JiraApplicationReportLoaderTests
             .ThrowsAsync(new HttpRequestException("Coverage service unavailable."));
 
         var sut = new JiraApplicationReportLoader(
-            settings,
+            Options.Create(settings),
             dataFacade.Object);
 
         // Act
@@ -120,7 +122,7 @@ public sealed class JiraApplicationReportLoaderTests
                 settings,
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Broken application invariant."));
-        var sut = new JiraApplicationReportLoader(settings, dataFacade.Object);
+        var sut = new JiraApplicationReportLoader(Options.Create(settings), dataFacade.Object);
 
         // Act
         Func<Task> act = () => sut.LoadAsync(CancellationToken.None);
@@ -141,7 +143,7 @@ public sealed class JiraApplicationReportLoaderTests
                 settings,
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(new JiraResponseException("Invalid Jira response."));
-        var sut = new JiraApplicationReportLoader(settings, dataFacade.Object);
+        var sut = new JiraApplicationReportLoader(Options.Create(settings), dataFacade.Object);
 
         // Act
         var result = await sut.LoadAsync(CancellationToken.None);
@@ -167,7 +169,7 @@ public sealed class JiraApplicationReportLoaderTests
                 It.Is<IReadOnlyList<IssueTypeName>>(types => types.Count == 0),
                 It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Broken ratio invariant."));
-        var sut = new JiraApplicationReportLoader(settings, dataFacade.Object);
+        var sut = new JiraApplicationReportLoader(Options.Create(settings), dataFacade.Object);
 
         // Act
         Func<Task> act = () => sut.LoadAsync(CancellationToken.None);
@@ -186,7 +188,7 @@ public sealed class JiraApplicationReportLoaderTests
         using var cts = new CancellationTokenSource();
         var dataFacade = CreateDataFacade(settings, CreateRatioSnapshot(3));
         var sut = new JiraApplicationReportLoader(
-            settings,
+            Options.Create(settings),
             dataFacade.Object);
 
         // Act
@@ -239,7 +241,7 @@ public sealed class JiraApplicationReportLoaderTests
             });
 
         var sut = new JiraApplicationReportLoader(
-            settings,
+            Options.Create(settings),
             dataFacade.Object);
 
         // Act

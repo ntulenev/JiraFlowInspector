@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 
+using JiraMetrics.Helpers;
 using JiraMetrics.Models;
 using JiraMetrics.Models.Configuration;
 using JiraMetrics.Models.ValueObjects;
@@ -34,7 +35,12 @@ public sealed class TransitionBuilder
     /// <returns>Chronologically ordered transition events.</returns>
     public IReadOnlyList<TransitionEvent> BuildTransitions(
         IReadOnlyList<(DateTimeOffset At, StatusName From, StatusName To)> rawTransitions,
-        DateTimeOffset created)
+        DateTimeOffset created) => BuildTransitions(rawTransitions, created, null);
+
+    internal IReadOnlyList<TransitionEvent> BuildTransitions(
+        IReadOnlyList<(DateTimeOffset At, StatusName From, StatusName To)> rawTransitions,
+        DateTimeOffset created,
+        TimeZoneInfo? calendarTimeZone)
     {
         ArgumentNullException.ThrowIfNull(rawTransitions);
 
@@ -52,23 +58,8 @@ public sealed class TransitionBuilder
 
         foreach (var (At, From, To) in ordered)
         {
-            var at = At;
-            if (at < created)
-            {
-                at = created;
-            }
-
-            if (at < previousAt)
-            {
-                at = previousAt;
-            }
-
-            var sincePrevious = CalculateWorkingDuration(previousAt, at);
-            if (sincePrevious < TimeSpan.Zero)
-            {
-                sincePrevious = TimeSpan.Zero;
-            }
-
+            var at = At < created ? created : At;
+            var sincePrevious = CalculateWorkingDuration(previousAt, at, calendarTimeZone);
             transitions.Add(new TransitionEvent(From, To, at, sincePrevious));
             previousAt = at;
         }
@@ -78,7 +69,8 @@ public sealed class TransitionBuilder
 
     private TimeSpan CalculateWorkingDuration(
         DateTimeOffset start,
-        DateTimeOffset end)
+        DateTimeOffset end,
+        TimeZoneInfo? calendarTimeZone)
     {
         if (end <= start)
         {
@@ -95,11 +87,20 @@ public sealed class TransitionBuilder
 
         while (cursor < end)
         {
-            var nextDay = new DateTimeOffset(cursor.Date.AddDays(1), cursor.Offset);
-            var segmentEnd = end < nextDay ? end : nextDay;
+            var local = calendarTimeZone is null ? cursor : TimeZoneInfo.ConvertTime(cursor, calendarTimeZone);
+            var date = DateOnly.FromDateTime(local.Date);
+            var segmentEnd = end;
+            if (date != DateOnly.MaxValue)
+            {
+                var tomorrow = date.AddDays(1);
+                var nextDay = calendarTimeZone is null
+                    ? new DateTimeOffset(tomorrow.ToDateTime(TimeOnly.MinValue), local.Offset)
+                    : DateTimeOffsetHelpers.StartOfDay(tomorrow, calendarTimeZone);
+                segmentEnd = end < nextDay ? end : nextDay;
+            }
 
-            var isWeekend = cursor.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
-            var isExcluded = _excludedDays.Contains(DateOnly.FromDateTime(cursor.Date));
+            var isWeekend = date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+            var isExcluded = _excludedDays.Contains(date);
 
             if ((!_excludeWeekend || !isWeekend) && !isExcluded)
             {
@@ -109,7 +110,7 @@ public sealed class TransitionBuilder
             cursor = segmentEnd;
         }
 
-        return total < TimeSpan.Zero ? TimeSpan.Zero : total;
+        return total;
     }
 
     private readonly bool _excludeWeekend;

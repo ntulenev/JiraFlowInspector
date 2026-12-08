@@ -31,7 +31,7 @@ It analyzes how issues move across statuses, highlights bug/release metrics, and
 
 ## What The App Does
 
-1. Loads `Jira` settings from `appsettings.json`.
+1. Prints the running build version, then loads and validates the `Jira` settings.
 2. Authenticates with Jira.
 3. Resolves reporting period from either `MonthLabel` or explicit `From`/`To` dates.
    If none are configured, current UTC month is used.
@@ -55,8 +55,14 @@ It analyzes how issues move across statuses, highlights bug/release metrics, and
 - Created counts use the creation timestamp. Done and Rejected count distinct issues whose last status change
   in the window ended in that status, including issues created before the window. Reopening after the window
   preserves that completion. Reopening within the window removes it unless the issue finishes again before the cutoff.
+- For example, a November report counts creations from November 1 at local midnight through the last
+  instant of November 30. A task created in October and completed in November counts toward November
+  completions. A task created in November and completed in December contributes only to November creations.
+  A task created on December 1 appears in the December cohort.
 - Timeline paths, QA transitions and durations retain earlier work on included issues and stop at the cutoff.
   Bug priority, the production marker and automated-test links use Jira's field history.
+  Reconstruction depends on the changelog visible to the authenticated user. Jira must return a recognized
+  profile time zone. A missing or unknown zone stops the run before report queries begin.
 - Project, team and issue-type filters, issue titles, PR indicators, subtask counts, release metadata and incident
   attributes use current Jira values. The report identifies these fields alongside the period.
 - `CreatedAfter` applies to transition analytics key search only.
@@ -191,7 +197,8 @@ Jira issue identifiers are clickable links in HTML tables.
 - Issue types are filtered after loading timelines.
 - Required path stages are enforced after issue-type filtering.
 - Path groups are built from filtered issues with code activity only.
-- P75 is calculated per transition index within each path group.
+- P75 is calculated per transition index within each path group. Durations are sorted and the
+  75th percentile is interpolated between the samples at rank `(count - 1) * 0.75` (zero-based).
 
 ### Custom Transition Analysis
 
@@ -258,6 +265,11 @@ Calculation:
 - Coverage:
   `covered / denominator * 100`.
 
+Later link additions and removals are reversed using Jira changelog entries. The mapper recognizes
+the English prefixes `This issue` and `This work item` and reads the linked issue key from the
+description. If the history cannot identify the previous relationship, the affected section reports
+a loading failure.
+
 ### Internal Incidents
 
 `TeamTasks.InternalIncidentIssueNames` reuses the same created/done/rejected period logic as task and bug ratios.
@@ -270,7 +282,9 @@ Release query uses:
 
 - `project = ReleaseProjectKey`
 - `labels = ProjectLabel`
-- `ReleaseDateFieldName` in the selected report period.
+- `ReleaseDateFieldName` in the selected report period. Date-only values keep their Jira date.
+  Timestamps are converted to the profile time zone. Missing or unreadable dates omit the row.
+  For an ongoing period, scheduled release dates later in that period can appear.
 - optional `EnvironmentFieldName = EnvironmentFieldValue`
 
 Per release row:
@@ -354,11 +368,13 @@ issue type, assignee, status, and title. This report is a current snapshot, rega
 `Roadmap.Jql` selects the roadmap issues. The HTML-only section shows issue key, current status, configured roadmap
 dropdown value, start date, end date, and title. `RoadmapFieldName` may be a Jira field name or id.
 Start/end fields may be normal date fields or Jira interval subfield references such as
-`cf[15928][startDate]` and `cf[15928][endDate]`. This report is a current snapshot.
+`cf[10042][startDate]` and `cf[10042][endDate]`. This report is a current snapshot.
 
 ## Duration Calculation
 
-Transition durations come from time between consecutive status changes.
+The first transition measures elapsed time since issue creation. Each subsequent transition measures
+time since the previous change. Weekend and holiday exclusions follow calendar dates in the Jira
+profile time zone. A day with a clock change can contain 23 or 25 hours.
 
 - If `ExcludeWeekend = true`, Saturday/Sunday time is removed.
 - Any date in `ExcludedDays` is removed.
@@ -370,14 +386,18 @@ Transition durations come from time between consecutive status changes.
 ## Pull Request Detection
 
 Code activity (`HasPullRequest`) is detected from issue additional fields by searching for pull request data.
-The detector checks the configured pull request field (`PullRequestFieldName`).
+The detector checks `PullRequestFieldName` first, then scans the other returned additional fields.
+For a development summary it reads `count` and `stateCount` inside the `pullrequest` section.
+A positive PR count indicates activity. Branch and repository counts belong to separate sections.
+Legacy Jira text summaries can also supply a PR marker without a counter. These fields describe
+code activity at the time the report runs.
 
 ## Configuration (`appsettings.json`)
 
 All options live under `Jira`.
 
 - `BaseUrl` (`string`, required):
-  Jira base URL, for example `https://company.atlassian.net`.
+  Jira base URL, for example `https://example.atlassian.net`.
 - `Email` (`string`, required):
   Jira account email.
 - `ApiToken` (`string`, required):
@@ -552,15 +572,17 @@ Notes:
 - `CreatedAfter` (`string`, optional, format `yyyy-MM-dd`):
   created-date lower bound for transition source query.
 - `RetryCount` (`int`, optional, range `0..10`, default `0`):
-  retry attempts for transient transport failures.
+  additional attempts after network errors, timeouts, HTTP 408, 429 or server errors.
+  A positive `Retry-After` takes precedence and is capped at two minutes. Otherwise the delay starts
+  at 200 ms, doubles up to 30 seconds, and includes up to 100 ms of random jitter.
 
 ## Example Configuration
 
 ```json
 {
   "Jira": {
-    "BaseUrl": "https://your-company.atlassian.net",
-    "Email": "your-email@company.com",
+    "BaseUrl": "https://example.atlassian.net",
+    "Email": "user@example.com",
     "ApiToken": "your-jira-api-token",
     "PullRequestFieldName": "customfield_123",
     "TeamTasks": {
@@ -674,19 +696,41 @@ Notes:
 
 ## Build And Run
 
-Prerequisite: .NET SDK with support for `net10.0`.
+Build with the .NET 10 SDK. Keep Git history and release tags available when building from a checkout.
 
 ```bash
 dotnet restore src/JiraMetrics.slnx
 dotnet run --project src/JiraMetrics/JiraMetrics.csproj
 ```
 
-Run tests:
+The first console line identifies the running binary, for example `JiraFlowInspector 1.1.1`.
+MinVer embeds the version at build time. A release commit tagged `v1.1.1` builds as `1.1.1`.
+Commits after a release get a prerelease version with their Git height. To build an archive with a
+known version, supply it explicitly, for example `dotnet publish src/JiraMetrics -c Release -p:MinVerVersionOverride=1.2.0`.
+The published application can display its version without a Git checkout.
+
+At startup the host uses `appsettings.json` in the working directory if present, otherwise the copy
+next to the binary. Standard .NET host configuration applies in increasing priority from JSON to
+environment-specific JSON, environment variables, and command-line arguments. For example, set
+`Jira__MonthLabel=2026-11` or pass `--Jira:MonthLabel=2026-11` after `--` in `dotnet run`.
+Relative report output paths resolve from the working directory. Supply Jira credentials locally.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Report workflow completed. Failures confined to optional sections or individual timelines appear in the report diagnostics. |
+| 1 | Jira configuration failed options validation, authentication failed, or required report data could not be loaded. |
+| 2 | The host received a cancellation request during the reporting workflow. |
+| 3 | At least one configured report output failed. The remaining outputs are still attempted. |
+
+Run the tests and measure application code coverage with the solution's Coverlet collector.
 
 ```bash
-dotnet test src/JiraMetrics.slnx
+dotnet test src/JiraMetrics.slnx -c Release --collect:"XPlat Code Coverage"
 ```
 
+The collector writes `coverage.cobertura.xml` under the test project's `TestResults` directory.
+Its line and branch rates measure application code. The report's *Automated Test Coverage* section
+measures Jira issue links.
 
 ## Output Screenshot
 

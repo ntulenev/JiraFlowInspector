@@ -101,8 +101,11 @@ public sealed class HistoricalReportTests
         issue.TryBuildWorkDuration(new StatusName("Done")).Should().Be(issue.EndTime - issue.Created);
     }
 
-    [Fact]
-    public async Task BugClassificationAndTestLinksAreRestoredAtTheBoundary()
+    [Theory]
+    [InlineData("QA-1", "QA-2")]
+    [InlineData("10001", "10002")]
+    [InlineData(null, null)]
+    public async Task BugClassificationAndTestLinksAreRestoredAtTheBoundary(string? oldLink, string? newLink)
     {
         var settings = JiraIssueSearchClientBehaviorTests.CreateSettings(monthLabel: "2026-11");
         var marker = new JiraFieldName("On production");
@@ -134,8 +137,8 @@ public sealed class HistoricalReportTests
                     Items = [
                         new JiraHistoryItemResponse { Field = "priority", FromStatus = "P2", ToStatus = "P1" },
                         new JiraHistoryItemResponse { FieldId = id.Value, FromStatus = "No", ToStatus = "Yes" },
-                        new JiraHistoryItemResponse { Field = "Link", From = "QA-1", FromStatus = "This issue is tested by QA-1" },
-                        new JiraHistoryItemResponse { Field = "Link", To = "QA-2", ToStatus = "This work item is tested by QA-2" }]
+                        new JiraHistoryItemResponse { Field = "Link", From = oldLink, FromStatus = "This issue is tested by QA-1" },
+                        new JiraHistoryItemResponse { Field = "Link", To = newLink, ToStatus = "This work item is tested by QA-2" }]
                 }]
         };
         var executor = new Mock<IJiraSearchExecutor>(MockBehavior.Strict);
@@ -185,6 +188,46 @@ public sealed class HistoricalReportTests
     }
 
     [Fact]
+    public void ReleaseMappingSkipsUnreadableDatesAndUsesDisplayNameWhenFieldIdIsAbsent()
+    {
+        var context = new ReleaseIssueMappingContext(new JiraFieldId("released"), new JiraFieldName("Released"),
+            null, null, [], null, new JiraFieldName("Rollback"), null, null)
+        {
+            CalendarTimeZone = DecemberRun().JiraTimeZone
+        };
+        var inputs = new object?[] { null, false, " ", "unknown", "2026-11-30T23:00:00Z" };
+        var rows = inputs.Select((value, index) => new JiraIssueKeyResponse
+        {
+            Key = $"REL-{index + 1}",
+            Fields = new JiraIssueFieldsResponse
+            {
+                AdditionalFields = new Dictionary<string, JsonElement>
+                {
+                    ["Released"] = JsonSerializer.SerializeToElement(value)
+                }
+            }
+        }).ToList();
+        rows.Add(new JiraIssueKeyResponse { Key = "REL-6" });
+        rows.Add(new JiraIssueKeyResponse { Key = "REL-7", Fields = new JiraIssueFieldsResponse() });
+        rows.Add(new JiraIssueKeyResponse
+        {
+            Key = "REL-8",
+            Fields = new JiraIssueFieldsResponse
+            {
+                AdditionalFields = new Dictionary<string, JsonElement>
+                {
+                    ["Other"] = JsonSerializer.SerializeToElement("2026-11-30")
+                }
+            }
+        });
+
+        var release = ReleaseIssueMapper.MapIssues(rows, context).Should().ContainSingle().Which;
+
+        release.Key.Should().Be(new IssueKey("REL-5"));
+        release.ReleaseDate.Should().Be(new DateOnly(2026, 12, 1));
+    }
+
+    [Fact]
     public void NovemberIncidentsUsePrimaryStartAndExcludeDecemberRecovery()
     {
         var run = DecemberRun();
@@ -207,6 +250,58 @@ public sealed class HistoricalReportTests
         open.IncidentStartUtc.Should().Be(new DateTimeOffset(2026, 10, 31, 23, 0, 0, TimeSpan.Zero));
         open.IncidentRecoveryUtc.Should().BeNull();
         open.Duration.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("2026-03-27T22:30:00Z", "2026-03-29T22:30:00Z", 1)]
+    [InlineData("2026-10-23T21:30:00Z", "2026-10-25T23:30:00Z", 1)]
+    public void TimelineExcludesWeekendInJiraTimeAcrossOffsetChanges(string created, string completed, int hours)
+    {
+        var settings = JiraIssueSearchClientBehaviorTests.CreateSettings(excludeWeekend: true, monthLabel: "2026-11");
+        var mapper = new IssueTimelineMapper(new TransitionBuilder(settings), settings, DecemberRun());
+        var response = new JiraIssueResponse
+        {
+            Fields = new JiraIssueFieldsResponse { Created = created },
+            Changelog = new JiraChangelogResponse { Histories = [Change(completed, "Open", "Done")] }
+        };
+
+        mapper.Map(response, new IssueKey("APP-1")).Transitions.Should().ContainSingle()
+            .Which.SincePrevious.Should().Be(TimeSpan.FromHours(hours));
+    }
+
+    [Theory]
+    [InlineData(2026, 3, 8, 5)]
+    [InlineData(2026, 11, 1, 4)]
+    public void WindowStartsAtFirstValidInstantWhenMidnightIsSkippedOrRepeated(int year, int month, int day, int utcHour)
+    {
+        var run = DecemberRun() with { JiraTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Havana") };
+        var date = new DateOnly(year, month, day);
+        var window = run.GetWindow(ReportPeriod.FromDateRange(date, date));
+        var firstInstant = new DateTimeOffset(year, month, day, utcHour, 0, 0, TimeSpan.Zero);
+
+        window.Includes(firstInstant).Should().BeTrue();
+        window.Includes(firstInstant.AddTicks(-1)).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("QA-1", null)]
+    [InlineData("QA-1", "This issue is tested by QA-2")]
+    [InlineData("123", "This issue is tested by another issue")]
+    public void IncompleteLinkHistoryReportsAnUnavailableHistoricalResult(string reference, string? description)
+    {
+        var row = new IssueListItem(new IssueKey("APP-1"), new IssueSummary("Example"));
+        var run = DecemberRun();
+        var window = run.GetWindow(ReportPeriod.FromMonthLabel(new MonthLabel("2026-11")));
+        var context = new IssueListMappingContext(null, null, IncludeIssueLinks: true);
+        var change = new JiraHistoryResponse
+        {
+            Created = "2026-12-01T10:00:00Z",
+            Items = [new JiraHistoryItemResponse { Field = "Link", To = reference, ToStatus = description }]
+        };
+
+        var restore = () => JiraHistoricalIssueDetails.Restore(row, [change], context, window);
+
+        restore.Should().Throw<JiraMappingException>();
     }
 
     private static JiraIssueKeyResponse Incident(string key, string? start, string? fallback, string? recovery) => new()

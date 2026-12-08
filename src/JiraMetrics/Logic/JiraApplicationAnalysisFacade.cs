@@ -28,7 +28,7 @@ internal sealed class JiraApplicationAnalysisFacade : IJiraApplicationAnalysisFa
         ArgumentNullException.ThrowIfNull(settings);
 
         var issuesByType = _logicService.FilterIssuesByIssueTypes(issues, settings.IssueTypes);
-        IReadOnlyList<IssueTimeline> rejectIssuesByType = settings.RejectStatusName is null
+        var rejectIssuesByType = settings.RejectStatusName is null
             ? []
             : _logicService.FilterIssuesByIssueTypes(rejectIssues, settings.IssueTypes);
         if (issuesByType.Count == 0 && rejectIssuesByType.Count == 0)

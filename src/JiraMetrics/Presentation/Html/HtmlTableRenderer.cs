@@ -94,9 +94,8 @@ internal static class HtmlTableRenderer
             var column = columns[columnIndex];
             var thClass = string.IsNullOrWhiteSpace(column.CssClass) ? string.Empty : $" class=\"{HtmlPresentationHelpers.EncodeAttribute(column.CssClass)}\"";
             _ = html.Append(string.Concat("          <th", thClass, ">"));
-            if (string.Equals(column.FilterKind, "date-range", StringComparison.Ordinal))
-            {
-                _ = html.Append(string.Concat(
+            _ = string.Equals(column.FilterKind, "date-range", StringComparison.Ordinal)
+                ? html.Append(string.Concat(
                     "<div class=\"range-filter\"><input class=\"filter-input\" data-filter-column=\"",
                     columnIndex.ToString(CultureInfo.InvariantCulture),
                     "\" data-filter-operator=\"min\" aria-label=\"",
@@ -105,28 +104,22 @@ internal static class HtmlTableRenderer
                     columnIndex.ToString(CultureInfo.InvariantCulture),
                     "\" data-filter-operator=\"max\" aria-label=\"",
                     HtmlPresentationHelpers.EncodeAttribute(column.Header),
-                    " to\" type=\"date\"></div>"));
-            }
-            else if (string.Equals(column.FilterKind, "multi-select", StringComparison.Ordinal))
-            {
-                _ = html.Append(string.Concat(
+                    " to\" type=\"date\"></div>"))
+                : string.Equals(column.FilterKind, "multi-select", StringComparison.Ordinal)
+                    ? html.Append(string.Concat(
                     "<div class=\"multi-select\" data-multi-select data-filter-column=\"",
                     columnIndex.ToString(CultureInfo.InvariantCulture),
                     "\" data-multi-select-placeholder=\"",
                     HtmlPresentationHelpers.EncodeAttribute(column.FilterPlaceholder),
                     "\"><button class=\"multi-select-button\" data-multi-select-toggle type=\"button\" aria-expanded=\"false\"><span data-multi-select-label>",
                     HtmlPresentationHelpers.Encode(column.FilterPlaceholder),
-                    "</span><span class=\"multi-select-chevron\" aria-hidden=\"true\"></span></button><div class=\"multi-select-menu\" data-multi-select-menu hidden></div></div>"));
-            }
-            else
-            {
-                _ = html.Append(string.Concat(
+                    "</span><span class=\"multi-select-chevron\" aria-hidden=\"true\"></span></button><div class=\"multi-select-menu\" data-multi-select-menu hidden></div></div>"))
+                    : html.Append(string.Concat(
                     "<input class=\"filter-input\" data-filter-column=\"",
                     columnIndex.ToString(CultureInfo.InvariantCulture),
                     "\" placeholder=\"",
                     HtmlPresentationHelpers.EncodeAttribute(column.FilterPlaceholder),
                     "\" type=\"search\">"));
-            }
 
             _ = html.AppendLine("</th>");
         }

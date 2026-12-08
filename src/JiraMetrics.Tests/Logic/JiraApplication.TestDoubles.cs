@@ -24,7 +24,7 @@ public sealed partial class JiraApplicationTests
 
         public Dictionary<string, IssueTimeline> IssuesByKey { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-        public bool ThrowOnAuth { get; set; }
+        public Exception? AuthenticationError { get; set; }
 
         public IReadOnlyList<IssueListItem> CreatedThisMonthIssues { get; set; } = [];
 
@@ -66,9 +66,9 @@ public sealed partial class JiraApplicationTests
 
         public Task<JiraAuthUser> GetCurrentUserAsync(CancellationToken cancellationToken)
         {
-            if (ThrowOnAuth)
+            if (AuthenticationError is not null)
             {
-                throw new InvalidOperationException("Auth failed.");
+                throw AuthenticationError;
             }
 
             return Task.FromResult(CurrentUser);

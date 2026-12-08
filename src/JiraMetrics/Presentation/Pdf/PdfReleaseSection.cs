@@ -100,10 +100,7 @@ internal sealed class PdfReleaseSection : IPdfReportSection
                 if (release.IsHotFix)
                 {
                     var hotFixColor = Colors.Red.Darken2;
-                    table.Cell().Element(PdfPresentationHelpers.StyleBodyCell).Text(text =>
-                    {
-                        _ = text.Span(release.ReleaseDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).FontColor(hotFixColor);
-                    });
+                    table.Cell().Element(PdfPresentationHelpers.StyleBodyCell).Text(text => _ = text.Span(release.ReleaseDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).FontColor(hotFixColor));
                 }
                 else
                 {
@@ -131,10 +128,7 @@ internal sealed class PdfReleaseSection : IPdfReportSection
                 if (release.IsHotFix)
                 {
                     var hotFixStatusColor = Colors.Red.Darken2;
-                    table.Cell().Element(PdfPresentationHelpers.StyleBodyCell).Text(text =>
-                    {
-                        _ = text.Span(release.Status.Value).FontColor(hotFixStatusColor);
-                    });
+                    table.Cell().Element(PdfPresentationHelpers.StyleBodyCell).Text(text => _ = text.Span(release.Status.Value).FontColor(hotFixStatusColor));
                 }
                 else
                 {
@@ -145,10 +139,7 @@ internal sealed class PdfReleaseSection : IPdfReportSection
                 if (release.IsHotFix)
                 {
                     var hotFixTasksColor = Colors.Red.Darken2;
-                    table.Cell().Element(PdfPresentationHelpers.StyleBodyCell).Text(text =>
-                    {
-                        _ = text.Span(tasksText).FontColor(hotFixTasksColor);
-                    });
+                    table.Cell().Element(PdfPresentationHelpers.StyleBodyCell).Text(text => _ = text.Span(tasksText).FontColor(hotFixTasksColor));
                 }
                 else
                 {
@@ -160,10 +151,7 @@ internal sealed class PdfReleaseSection : IPdfReportSection
                     if (release.IsHotFix)
                     {
                         var hotFixComponentsColor = Colors.Red.Darken2;
-                        table.Cell().Element(PdfPresentationHelpers.StyleBodyCell).Text(text =>
-                        {
-                            _ = text.Span(componentsText).FontColor(hotFixComponentsColor);
-                        });
+                        table.Cell().Element(PdfPresentationHelpers.StyleBodyCell).Text(text => _ = text.Span(componentsText).FontColor(hotFixComponentsColor));
                     }
                     else
                     {
@@ -179,10 +167,7 @@ internal sealed class PdfReleaseSection : IPdfReportSection
                     if (release.IsHotFix)
                     {
                         var hotFixEnvironmentColor = Colors.Red.Darken2;
-                        table.Cell().Element(PdfPresentationHelpers.StyleBodyCell).Text(text =>
-                        {
-                            _ = text.Span(environmentsText).FontColor(hotFixEnvironmentColor);
-                        });
+                        table.Cell().Element(PdfPresentationHelpers.StyleBodyCell).Text(text => _ = text.Span(environmentsText).FontColor(hotFixEnvironmentColor));
                     }
                     else
                     {
@@ -194,10 +179,7 @@ internal sealed class PdfReleaseSection : IPdfReportSection
                 if (release.IsHotFix)
                 {
                     var hotFixRollbackColor = Colors.Red.Darken2;
-                    table.Cell().Element(PdfPresentationHelpers.StyleBodyCell).Text(text =>
-                    {
-                        _ = text.Span(rollbackText).FontColor(hotFixRollbackColor);
-                    });
+                    table.Cell().Element(PdfPresentationHelpers.StyleBodyCell).Text(text => _ = text.Span(rollbackText).FontColor(hotFixRollbackColor));
                 }
                 else
                 {
@@ -208,10 +190,7 @@ internal sealed class PdfReleaseSection : IPdfReportSection
                 if (release.IsHotFix)
                 {
                     var hotFixTitleColor = Colors.Red.Darken2;
-                    table.Cell().Element(PdfPresentationHelpers.StyleBodyCell).Text(text =>
-                    {
-                        _ = text.Span(titleText).FontColor(hotFixTitleColor);
-                    });
+                    table.Cell().Element(PdfPresentationHelpers.StyleBodyCell).Text(text => _ = text.Span(titleText).FontColor(hotFixTitleColor));
                 }
                 else
                 {

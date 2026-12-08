@@ -1,6 +1,6 @@
+using JiraMetrics.API.FieldResolution;
 using JiraMetrics.Models;
 using JiraMetrics.Models.ValueObjects;
-using JiraMetrics.API.FieldResolution;
 
 namespace JiraMetrics.Abstractions.Api;
 

@@ -392,8 +392,8 @@ public sealed partial class HtmlContentComposerTests
                         new DateOnly(2026, 2, 10),
                         tasks: 3,
                         components: 1,
-                        componentNames: ["Trading"],
-                        environmentNames: ["P005"])
+                        componentNames: ["API"],
+                        environmentNames: ["PROD"])
                 ],
                 ArchTasks =
                 [
@@ -426,7 +426,7 @@ public sealed partial class HtmlContentComposerTests
                 [
                     new GlobalIncidentItem(
                         new IssueKey("INC-1"),
-                        new IssueSummary("ADF disabled"),
+                        new IssueSummary("APP disabled"),
                         new DateTimeOffset(2026, 2, 12, 10, 0, 0, TimeSpan.Zero),
                         new DateTimeOffset(2026, 2, 12, 10, 49, 0, TimeSpan.Zero),
                         impact: "High",
@@ -553,7 +553,7 @@ public sealed partial class HtmlContentComposerTests
                 linkName: "is tested by"),
             releaseReport: new ReleaseReportSettings(
                 new ProjectKey("RLS"),
-                "ADF",
+                "APP",
                 "Release date",
                 componentsFieldName: "Components"),
             archTasksReport: new ArchTasksReportSettings("project = AAA"),

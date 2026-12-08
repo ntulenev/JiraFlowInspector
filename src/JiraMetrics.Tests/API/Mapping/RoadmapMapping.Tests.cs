@@ -82,8 +82,8 @@ public sealed class RoadmapMappingTests
                 Status = new JiraIssueStatusResponse { Name = " In progress " },
                 AdditionalFields = new Dictionary<string, JsonElement>
                 {
-                    ["customfield_10001"] = Parse("{\"value\":\" Platform \"}"),
-                    ["customfield_10002"] = Parse("{\"start\":\"2026-07-01\"}"),
+                    ["customfield_10001"] = Parse(/*lang=json,strict*/ "{\"value\":\" Platform \"}"),
+                    ["customfield_10002"] = Parse(/*lang=json,strict*/ "{\"start\":\"2026-07-01\"}"),
                     ["customfield_10003"] = Parse("\"{\\\"end\\\":\\\"2026-07-31T21:00:00+02:00\\\"}\"")
                 }
             }
@@ -137,9 +137,9 @@ public sealed class RoadmapMappingTests
             {
                 AdditionalFields = new Dictionary<string, JsonElement>
                 {
-                    ["customfield_10001"] = Parse("{\"value\":42}"),
+                    ["customfield_10001"] = Parse(/*lang=json,strict*/ "{\"value\":42}"),
                     ["customfield_10002"] = Parse("\"not-json\""),
-                    ["customfield_10003"] = Parse("{\"end\":false}")
+                    ["customfield_10003"] = Parse(/*lang=json,strict*/ "{\"end\":false}")
                 }
             }
         };

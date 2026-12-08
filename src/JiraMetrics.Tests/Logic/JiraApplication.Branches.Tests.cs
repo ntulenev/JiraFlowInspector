@@ -9,6 +9,8 @@ using JiraMetrics.Models.Configuration;
 using JiraMetrics.Models.ValueObjects;
 using JiraMetrics.Presentation;
 
+using Microsoft.Extensions.Options;
+
 using Moq;
 
 namespace JiraMetrics.Tests.Logic;
@@ -354,6 +356,7 @@ public sealed class JiraApplicationBranchesTests
         Mock<IJiraPresentationService> reportingFacade,
         Mock<IJiraRequestTelemetryCollector> telemetryCollector)
     {
+        var options = Options.Create(settings);
         var reportRunContext = new ReportRunContext(
             new DateTimeOffset(2026, 2, 3, 23, 59, 58, TimeSpan.FromHours(2)));
 
@@ -361,22 +364,22 @@ public sealed class JiraApplicationBranchesTests
             reportingFacade.Object,
             telemetryCollector.Object,
             new JiraApplicationReportLoader(
-                settings,
+                options,
                 dataFacade.Object),
             new JiraApplicationReportPresenter(
-                settings,
+                options,
                 reportingFacade.Object,
                 reportingFacade.Object,
                 reportingFacade.Object),
             new JiraApplicationAnalysisRunner(
-                settings,
+                options,
                 new JiraTransitionAnalysisRunner(
-                    settings,
+                    options,
                     dataFacade.Object,
                     analysisFacade.Object,
                     reportingFacade.Object),
                 reportingFacade.Object,
-                new JiraReportDataFactory(settings, reportRunContext),
+                new JiraReportDataFactory(options, reportRunContext),
                 reportingFacade.As<IJiraReportPipeline>().Object));
     }
 
@@ -395,7 +398,7 @@ public sealed class JiraApplicationBranchesTests
     }
 
     private static JiraAuthUser CreateUser() =>
-        new(new UserDisplayName("Nikita"), "user@example.com", "123");
+        new(new UserDisplayName("Demo User"), "user@example.com", "123");
 
     private static JiraReportContext CreateReportContext()
     {

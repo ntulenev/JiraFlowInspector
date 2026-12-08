@@ -158,4 +158,6 @@ public sealed class JiraOptions : IValidatableObject
                 [nameof(From), nameof(To)]);
         }
     }
+
+    internal const string SECTION_NAME = "Jira";
 }

@@ -269,10 +269,7 @@ internal sealed class PdfRatiosSection : IPdfReportSection
 
                 table.Cell()
                     .Element(PdfPresentationHelpers.StyleBodyCell)
-                    .Text(text =>
-                    {
-                        _ = text.Span(issue.Title.Truncate(new TextLength(140)).Value).FontColor(titleColorHex);
-                    });
+                    .Text(text => _ = text.Span(issue.Title.Truncate(new TextLength(140)).Value).FontColor(titleColorHex));
             }
         });
 

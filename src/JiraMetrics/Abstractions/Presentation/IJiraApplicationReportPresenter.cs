@@ -7,7 +7,14 @@ namespace JiraMetrics.Abstractions.Presentation;
 /// </summary>
 internal interface IJiraApplicationReportPresenter
 {
+    /// <summary>
+    /// Displays the report period and enabled sections.
+    /// </summary>
     void ShowLoadingStarted();
 
+    /// <summary>
+    /// Displays the loaded sections and their diagnostics.
+    /// </summary>
+    /// <param name="reportData">Loaded data for this report.</param>
     void ShowLoaded(JiraApplicationReportData reportData);
 }

@@ -2,6 +2,8 @@ using JiraMetrics.Models;
 using JiraMetrics.Models.Configuration;
 using JiraMetrics.Models.ValueObjects;
 
+using Microsoft.Extensions.Options;
+
 namespace JiraMetrics.Logic;
 
 /// <summary>
@@ -9,15 +11,25 @@ namespace JiraMetrics.Logic;
 /// </summary>
 internal sealed class JiraReportDataFactory
 {
-    public JiraReportDataFactory(AppSettings settings, ReportRunContext runContext)
+    /// <summary>
+    /// Creates the factory for renderer input.
+    /// </summary>
+    /// <param name="settings">Validated reporting settings.</param>
+    /// <param name="runContext">Clock and time zone for this report.</param>
+    public JiraReportDataFactory(IOptions<AppSettings> settings, ReportRunContext runContext)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(runContext);
 
-        _settings = settings;
+        _settings = settings.Value;
         _runContext = runContext;
     }
 
+    /// <summary>
+    /// Combines issue statistics and transition metrics for the renderers.
+    /// </summary>
+    /// <param name="reportData">Loaded data for this report.</param>
+    /// <param name="analysisResult">Transition metrics and loading outcome.</param>
     public JiraReportData Create(
         JiraApplicationReportData reportData,
         JiraTransitionAnalysisResult analysisResult)

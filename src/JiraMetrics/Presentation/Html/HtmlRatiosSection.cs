@@ -1,6 +1,6 @@
-using static JiraMetrics.Presentation.Html.HtmlTableRenderer;
-
 using JiraMetrics.Models;
+
+using static JiraMetrics.Presentation.Html.HtmlTableRenderer;
 
 namespace JiraMetrics.Presentation.Html;
 

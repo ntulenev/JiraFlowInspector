@@ -190,7 +190,7 @@ public sealed class JiraIssueTimelineClientTests
         fieldResolver.Setup(r => r.TryResolveFieldIdAsync(
                 new JiraFieldName("Development"),
                 CancellationToken.None))
-            .Callback(() => resolutionStarted.SetResult())
+            .Callback(resolutionStarted.SetResult)
             .Returns(resolvedField.Task);
 
         var searchExecutor = new Mock<IJiraSearchExecutor>(MockBehavior.Strict);

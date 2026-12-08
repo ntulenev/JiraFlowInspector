@@ -2,13 +2,42 @@ using System.Globalization;
 
 using JiraMetrics.Models.ValueObjects;
 
+using Microsoft.Extensions.Options;
+
 namespace JiraMetrics.Models.Configuration;
 
 /// <summary>
 /// Validates raw Jira options and creates application settings.
 /// </summary>
-internal static class AppSettingsFactory
+internal sealed class AppSettingsFactory : IOptionsFactory<AppSettings>
 {
+    /// <summary>
+    /// Creates validated report settings from the bound Jira options.
+    /// </summary>
+    /// <param name="options">Jira options from the host configuration.</param>
+    public AppSettingsFactory(IOptions<JiraOptions> options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        _options = options;
+    }
+
+    /// <inheritdoc />
+    public AppSettings Create(string name)
+    {
+        try
+        {
+            return Create(_options.Value);
+        }
+        catch (Exception ex) when (ex is ArgumentException or FormatException or InvalidOperationException)
+        {
+            throw new OptionsValidationException(name, typeof(AppSettings), [ex.Message]);
+        }
+    }
+
+    /// <summary>
+    /// Resolves reporting periods, workflow filters and output settings.
+    /// </summary>
+    /// <param name="source">Bound Jira configuration.</param>
     public static AppSettings Create(JiraOptions source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -368,4 +397,6 @@ internal static class AppSettingsFactory
 
         return [.. rules];
     }
+
+    private readonly IOptions<JiraOptions> _options;
 }

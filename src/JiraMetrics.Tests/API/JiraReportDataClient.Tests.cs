@@ -219,7 +219,7 @@ public sealed class JiraReportDataClientTests
                             AdditionalFields = new Dictionary<string, JsonElement>
                             {
                                 ["customfield_10001"] = roadmapJson.RootElement.Clone(),
-                                ["customfield_15928"] = intervalJson.RootElement.Clone()
+                                ["customfield_10042"] = intervalJson.RootElement.Clone()
                             }
                         }
                     }
@@ -233,8 +233,8 @@ public sealed class JiraReportDataClientTests
             new RoadmapReportSettings(
                 "project = PROJECT_KEY AND issuetype = IDEA_TYPE",
                 "Roadmap[Dropdown]",
-                "cf[15928][startDate]",
-                "cf[15928][endDate]"),
+                "cf[10042][startDate]",
+                "cf[10042][endDate]"),
             cts.Token);
 
         // Assert
@@ -247,7 +247,7 @@ public sealed class JiraReportDataClientTests
             new DateOnly(2026, 2, 1),
             new DateOnly(2026, 4, 30)));
         capturedUrl.Should().Contain("project%20%3D%20PROJECT_KEY");
-        capturedUrl.Should().Contain("fields=key,summary,status,customfield_10001,customfield_15928");
+        capturedUrl.Should().Contain("fields=key,summary,status,customfield_10001,customfield_10042");
     }
 
     [Fact(DisplayName = "GetReleaseIssuesForMonthAsync uses release project, label and release date field")]
@@ -273,7 +273,7 @@ public sealed class JiraReportDataClientTests
         };
 
         using var releaseDateJson = JsonDocument.Parse("\"2026-02-14\"");
-        using var environmentJson = JsonDocument.Parse("[{\"value\":\"P005\"}]");
+        using var environmentJson = JsonDocument.Parse("[{\"value\":\"PROD\"}]");
         var pageResponse = new JiraSearchResponse
         {
             Issues =
@@ -296,7 +296,7 @@ public sealed class JiraReportDataClientTests
                                 },
                                 InwardIssue = new JiraIssueLinkIssueResponse
                                 {
-                                    Key = "NOVA-100"
+                                    Key = "DEMO-100"
                                 }
                             },
                             new JiraIssueLinkResponse
@@ -307,7 +307,7 @@ public sealed class JiraReportDataClientTests
                                 },
                                 InwardIssue = new JiraIssueLinkIssueResponse
                                 {
-                                    Key = "NOVA-101"
+                                    Key = "DEMO-101"
                                 }
                             },
                             new JiraIssueLinkResponse
@@ -318,7 +318,7 @@ public sealed class JiraReportDataClientTests
                                 },
                                 InwardIssue = new JiraIssueLinkIssueResponse
                                 {
-                                    Key = "NOVA-999"
+                                    Key = "DEMO-999"
                                 }
                             }
                         ],
@@ -366,7 +366,7 @@ public sealed class JiraReportDataClientTests
         capturedSearchUrl.Should().Contain("project");
         capturedSearchUrl.Should().Contain("RLS");
         capturedSearchUrl.Should().Contain("labels");
-        capturedSearchUrl.Should().Contain("Processing");
+        capturedSearchUrl.Should().Contain("Platform");
         capturedSearchUrl.Should().Contain("Change%20completion%20date");
         capturedSearchUrl.Should().Contain("customfield_12345");
         capturedSearchUrl.Should().Contain("status");
@@ -396,7 +396,7 @@ public sealed class JiraReportDataClientTests
         };
 
         using var releaseDateJson = JsonDocument.Parse("\"2026-02-14\"");
-        using var environmentJson = JsonDocument.Parse("[{\"value\":\"P005\"}]");
+        using var environmentJson = JsonDocument.Parse("[{\"value\":\"PROD\"}]");
         var pageResponse = new JiraSearchResponse
         {
             Issues =
@@ -406,7 +406,7 @@ public sealed class JiraReportDataClientTests
                     Key = "RLS-7",
                     Fields = new JiraIssueFieldsResponse
                     {
-                        Summary = "P005 release",
+                        Summary = "PROD release",
                         AdditionalFields = new Dictionary<string, JsonElement>
                         {
                             ["customfield_12345"] = releaseDateJson.RootElement.Clone(),
@@ -438,15 +438,15 @@ public sealed class JiraReportDataClientTests
         var releases = await client.GetReleaseIssuesForMonthAsync(
             CreateReleaseIssueReadRequest(
                 environmentFieldName: "customfield_10865",
-                environmentFieldValue: "P005"),
+                environmentFieldValue: "PROD"),
             cancellationToken: cts.Token);
 
         // Assert
         releases.Should().ContainSingle();
         releases[0].Key.Value.Should().Be("RLS-7");
-        releases[0].EnvironmentNames.Should().ContainSingle().Which.Should().Be("P005");
+        releases[0].EnvironmentNames.Should().ContainSingle().Which.Should().Be("PROD");
         capturedSearchUrl.Should().Contain("customfield_10865");
-        capturedSearchUrl.Should().Contain("P005");
+        capturedSearchUrl.Should().Contain("PROD");
     }
 
     [Fact(DisplayName = "GetReleaseIssuesForMonthAsync parses datetime release field values")]
@@ -545,8 +545,8 @@ public sealed class JiraReportDataClientTests
         };
 
         using var releaseDateJson = JsonDocument.Parse("\"2026-02-14\"");
-        using var componentsJson = JsonDocument.Parse("[{\"value\":\"Nebula PostgreSQL Database\"},{\"value\":\"Flux\"}]");
-        using var environmentsJson = JsonDocument.Parse("[{\"value\":\"P005\"},{\"value\":\"S005\"}]");
+        using var componentsJson = JsonDocument.Parse("[{\"value\":\"Database\"},{\"value\":\"API\"}]");
+        using var environmentsJson = JsonDocument.Parse("[{\"value\":\"PROD\"},{\"value\":\"TEST\"}]");
         var pageResponse = new JiraSearchResponse
         {
             Issues =
@@ -591,7 +591,7 @@ public sealed class JiraReportDataClientTests
             CreateReleaseIssueReadRequest(
                 componentsFieldName: "Components",
                 environmentFieldName: "customfield_10865",
-                environmentFieldValue: "P005"),
+                environmentFieldValue: "PROD"),
             cts.Token);
 
         // Assert
@@ -599,8 +599,8 @@ public sealed class JiraReportDataClientTests
         releases[0].Key.Value.Should().Be("RLS-3");
         releases[0].Status.Value.Should().Be("Released");
         releases[0].Components.Should().Be(2);
-        releases[0].ComponentNames.Should().ContainInOrder("Flux", "Nebula PostgreSQL Database");
-        releases[0].EnvironmentNames.Should().ContainInOrder("P005", "S005");
+        releases[0].ComponentNames.Should().ContainInOrder("API", "Database");
+        releases[0].EnvironmentNames.Should().ContainInOrder("PROD", "TEST");
         releases[0].IsHotFix.Should().BeFalse();
         capturedSearchUrl.Should().Contain("customfield_12345");
         capturedSearchUrl.Should().Contain("customfield_77777");
@@ -880,7 +880,7 @@ public sealed class JiraReportDataClientTests
         using var incidentRecoveryJson = JsonDocument.Parse("\"2026-02-12 10:49\"");
         using var impactJson = JsonDocument.Parse("{\"value\":\"Significant / Large\"}");
         using var urgencyJson = JsonDocument.Parse("{\"value\":\"High\"}");
-        using var businessImpactJson = JsonDocument.Parse("{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"ORX live feed unavailable\"}]}]}");
+        using var businessImpactJson = JsonDocument.Parse("{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"API live feed unavailable\"}]}]}");
 
         var pageResponse = new JiraSearchResponse
         {
@@ -888,10 +888,10 @@ public sealed class JiraReportDataClientTests
             [
                 new JiraIssueKeyResponse
                 {
-                    Key = "INC-11861",
+                    Key = "INC-18",
                     Fields = new JiraIssueFieldsResponse
                     {
-                        Summary = "NOVA - ORX disabled 10/03/2026",
+                        Summary = "DEMO - API unavailable during maintenance",
                         AdditionalFields = new Dictionary<string, JsonElement>
                         {
                             ["customfield_14851"] = incidentStartJson.RootElement.Clone(),
@@ -926,22 +926,22 @@ public sealed class JiraReportDataClientTests
         var incidents = await client.GetGlobalIncidentsForMonthAsync(
             new GlobalIncidentsReportSettings(
                 namespaceName: "Incidents",
-                jqlFilter: "(\"Incident categorization\" = ORX OR labels = ORX OR summary ~ \"ORX\") AND (summary ~ \"disab*\" OR summary ~ \"unavail*\" OR summary ~ \"downtime\")",
+                jqlFilter: "(\"Incident categorization\" = API OR labels = API OR summary ~ \"API\") AND (summary ~ \"disab*\" OR summary ~ \"unavail*\" OR summary ~ \"downtime\")",
                 additionalFieldNames: ["Business Impact"]),
             cts.Token);
 
         // Assert
         incidents.Should().ContainSingle();
-        incidents[0].Key.Value.Should().Be("INC-11861");
+        incidents[0].Key.Value.Should().Be("INC-18");
         incidents[0].Impact.Should().Be("Significant / Large");
         incidents[0].Urgency.Should().Be("High");
         incidents[0].Duration.Should().Be(TimeSpan.FromMinutes(49));
         incidents[0].AdditionalFields.Should().ContainKey("Business Impact");
-        incidents[0].AdditionalFields["Business Impact"].Should().Be("ORX live feed unavailable");
+        incidents[0].AdditionalFields["Business Impact"].Should().Be("API live feed unavailable");
         capturedSearchUrl.Should().Contain("project%20%3D%20%22Incidents%22");
         capturedSearchUrl.Should().Contain("Incident%20categorization");
-        capturedSearchUrl.Should().Contain("labels%20%3D%20ORX");
-        capturedSearchUrl.Should().Contain("summary%20~%20%22ORX%22");
+        capturedSearchUrl.Should().Contain("labels%20%3D%20API");
+        capturedSearchUrl.Should().Contain("summary%20~%20%22API%22");
         capturedSearchUrl.Should().Contain("summary%20~%20%22disab%2A%22");
         capturedSearchUrl.Should().Contain("summary%20~%20%22unavail%2A%22");
         capturedSearchUrl.Should().Contain("summary%20~%20%22downtime%22");
@@ -988,7 +988,7 @@ public sealed class JiraReportDataClientTests
 
         using var fallbackStartJson = JsonDocument.Parse("\"2026-01-12T03:52:00.000+0100\"");
         using var fallbackRecoveryJson = JsonDocument.Parse("\"2026-01-12T04:49:00.000+0100\"");
-        using var businessImpactJson = JsonDocument.Parse("{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"ADF services were unavailable due to Google maintenance\"}]}]}");
+        using var businessImpactJson = JsonDocument.Parse("{\"type\":\"doc\",\"version\":1,\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Application services were unavailable during maintenance\"}]}]}");
 
         var pageResponse = new JiraSearchResponse
         {
@@ -996,10 +996,10 @@ public sealed class JiraReportDataClientTests
             [
                 new JiraIssueKeyResponse
                 {
-                    Key = "INC-11586",
+                    Key = "INC-15",
                     Fields = new JiraIssueFieldsResponse
                     {
-                        Summary = "SB2 - ADF disablement since services was down 12/01/2025",
+                        Summary = "Application service unavailable during maintenance",
                         AdditionalFields = new Dictionary<string, JsonElement>
                         {
                             ["customfield_11416"] = fallbackStartJson.RootElement.Clone(),
@@ -1032,7 +1032,7 @@ public sealed class JiraReportDataClientTests
         var incidents = await client.GetGlobalIncidentsForMonthAsync(
             new GlobalIncidentsReportSettings(
                 namespaceName: "Incidents",
-                jqlFilter: "labels = ADF AND summary ~ \"disab*\"",
+                jqlFilter: "labels = APP AND summary ~ \"disab*\"",
                 incidentStartFallbackFieldName: "Incident Start date/time user timezone",
                 incidentRecoveryFallbackFieldName: "Incident Recovery date/time user timezone",
                 additionalFieldNames: ["Business Impact"]),
@@ -1040,7 +1040,7 @@ public sealed class JiraReportDataClientTests
 
         // Assert
         incidents.Should().ContainSingle();
-        incidents[0].Key.Value.Should().Be("INC-11586");
+        incidents[0].Key.Value.Should().Be("INC-15");
         incidents[0].IncidentStartUtc.Should().Be(new DateTimeOffset(2026, 1, 12, 2, 52, 0, TimeSpan.Zero));
         incidents[0].IncidentRecoveryUtc.Should().Be(new DateTimeOffset(2026, 1, 12, 3, 49, 0, TimeSpan.Zero));
         incidents[0].Duration.Should().Be(TimeSpan.FromMinutes(57));
@@ -1107,11 +1107,11 @@ public sealed class JiraReportDataClientTests
 
         // Act
         _ = await client.GetGlobalIncidentsForMonthAsync(
-            new GlobalIncidentsReportSettings(namespaceName: "Incidents", searchPhrase: "ORX disab"),
+            new GlobalIncidentsReportSettings(namespaceName: "Incidents", searchPhrase: "API disab"),
             cts.Token);
 
         // Assert
-        capturedSearchUrl.Should().Contain("text%20~%20%22ORX%2A%22");
+        capturedSearchUrl.Should().Contain("text%20~%20%22API%2A%22");
         capturedSearchUrl.Should().Contain("text%20~%20%22disab%2A%22");
     }
 
@@ -1159,7 +1159,7 @@ public sealed class JiraReportDataClientTests
 
         return new ReleaseIssueReadRequest(
             new ProjectKey("RLS"),
-            new JiraLabel("Processing"),
+            new JiraLabel("Platform"),
             new JiraFieldName("Change completion date"),
             JiraFieldName.FromNullable(componentsFieldName),
             [.. resolvedHotFixRules.Select(static pair => new HotFixRule(

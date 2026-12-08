@@ -98,16 +98,16 @@ public sealed class PdfContentComposerTests
             new MonthLabel("2026-02"),
             createdAfter: new CreatedAfterDate("2026-01-01"),
             issueTypes: [new IssueTypeName("Task"), new IssueTypeName("Bug")],
-            customFieldName: "ADF Team",
-            customFieldValue: "Processing",
+            customFieldName: "APP Team",
+            customFieldValue: "Platform",
             bugIssueNames: [new IssueTypeName("Bug")],
             internalIncidentIssueNames: [new IssueTypeName("Incident")],
             releaseReport: new ReleaseReportSettings(
                 new ProjectKey("RLS"),
-                "ADF",
+                "APP",
                 "Change completion date",
                 environmentFieldName: "customfield_10865",
-                environmentFieldValue: "P005"),
+                environmentFieldValue: "PROD"),
             archTasksReport: new ArchTasksReportSettings(
                 "project = AAA AND type = \"Arch Review\" AND (resolved IS EMPTY OR {{MonthResolvedClause}}) ORDER BY created ASC"),
             globalIncidentsReport: new GlobalIncidentsReportSettings(
@@ -160,7 +160,7 @@ public sealed class PdfContentComposerTests
                         new DateOnly(2026, 2, 10),
                         tasks: 3,
                         components: 2,
-                        environmentNames: ["P005", "S005"])
+                        environmentNames: ["PROD", "TEST"])
                 ],
                 ArchTasks =
                 [
@@ -184,7 +184,7 @@ public sealed class PdfContentComposerTests
                 [
                     new GlobalIncidentItem(
                         new IssueKey("INC-1"),
-                        new IssueSummary("ADF disabled"),
+                        new IssueSummary("APP disabled"),
                         new DateTimeOffset(2026, 2, 12, 10, 0, 0, TimeSpan.Zero),
                         new DateTimeOffset(2026, 2, 12, 10, 49, 0, TimeSpan.Zero),
                         impact: "Significant / Large",

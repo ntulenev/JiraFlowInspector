@@ -1,6 +1,8 @@
 using JiraMetrics.Models;
 using JiraMetrics.Models.Configuration;
 
+using Microsoft.Extensions.Options;
+
 namespace JiraMetrics.Logic;
 
 /// <summary>
@@ -8,8 +10,15 @@ namespace JiraMetrics.Logic;
 /// </summary>
 internal sealed class JiraTransitionAnalysisRunner
 {
+    /// <summary>
+    /// Creates the timeline analysis workflow.
+    /// </summary>
+    /// <param name="settings">Validated reporting settings.</param>
+    /// <param name="dataFacade">Loads Jira report data.</param>
+    /// <param name="analysisFacade">Computes transition metrics.</param>
+    /// <param name="statusPresenter">Displays progress and authentication status.</param>
     public JiraTransitionAnalysisRunner(
-        AppSettings settings,
+        IOptions<AppSettings> settings,
         IJiraApplicationDataFacade dataFacade,
         IJiraApplicationAnalysisFacade analysisFacade,
         IJiraStatusPresenter statusPresenter)
@@ -19,12 +28,17 @@ internal sealed class JiraTransitionAnalysisRunner
         ArgumentNullException.ThrowIfNull(analysisFacade);
         ArgumentNullException.ThrowIfNull(statusPresenter);
 
-        _settings = settings;
+        _settings = settings.Value;
         _dataFacade = dataFacade;
         _analysisFacade = analysisFacade;
         _statusPresenter = statusPresenter;
     }
 
+    /// <summary>
+    /// Loads selected timelines and computes their transition metrics.
+    /// </summary>
+    /// <param name="reportContext">Issues selected for transition analysis.</param>
+    /// <param name="cancellationToken">Token that cancels Jira requests.</param>
     public async Task<JiraTransitionAnalysisResult> RunAsync(
         JiraReportContext reportContext,
         CancellationToken cancellationToken)

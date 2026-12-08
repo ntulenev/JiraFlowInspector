@@ -40,7 +40,7 @@ public sealed class JiraOptionsTests
             GlobalIncidents = new GlobalIncidentsReportOptions
             {
                 Namespace = "Incidents",
-                SearchPhrase = "ORX disab",
+                SearchPhrase = "API disab",
                 AdditionalFieldNames = ["Business Impact"]
             },
             CreatedAfter = "2026-01-15",
