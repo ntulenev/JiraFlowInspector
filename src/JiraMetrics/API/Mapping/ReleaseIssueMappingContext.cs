@@ -24,4 +24,7 @@ public sealed record ReleaseIssueMappingContext(
     JiraFieldId? RollbackFieldId,
     JiraFieldName RollbackFieldName,
     JiraFieldId? EnvironmentFieldId,
-    JiraFieldName? EnvironmentFieldName);
+    JiraFieldName? EnvironmentFieldName)
+{
+    internal TimeZoneInfo CalendarTimeZone { get; init; } = TimeZoneInfo.Utc;
+}

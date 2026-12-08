@@ -8,6 +8,12 @@ namespace JiraMetrics.Transport.Models;
 public sealed class JiraIssueKeyResponse
 {
     /// <summary>
+    /// Gets the immutable issue id used by bulk changelogs.
+    /// </summary>
+    [JsonPropertyName("id")]
+    public string? Id { get; init; }
+
+    /// <summary>
     /// Gets issue key.
     /// </summary>
     [JsonPropertyName("key")]

@@ -2,6 +2,7 @@ using FluentAssertions;
 
 using JiraMetrics.API;
 using JiraMetrics.API.Search;
+using JiraMetrics.Models;
 using JiraMetrics.Transport.Models;
 
 using Moq;
@@ -25,6 +26,7 @@ public sealed class JiraUserClientBehaviorTests
             .ReturnsAsync(new JiraCurrentUserResponse
             {
                 DisplayName = "Jane Doe",
+                TimeZone = "Europe/Malta",
                 EmailAddress = "user@example.com",
                 AccountId = "123"
             });
@@ -64,5 +66,5 @@ public sealed class JiraUserClientBehaviorTests
             .ThrowAsync<JiraResponseException>();
     }
     private static JiraUserClient CreateClient(IJiraTransport transport) =>
-        new(new JiraSearchExecutor(transport));
+        new(new JiraSearchExecutor(transport), new ReportRunContext(DateTimeOffset.MaxValue));
 }

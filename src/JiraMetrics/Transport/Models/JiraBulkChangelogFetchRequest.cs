@@ -10,6 +10,7 @@ public sealed class JiraBulkChangelogFetchRequest
     /// <summary>
     /// Gets or sets filtered field ids.
     /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [JsonPropertyName("fieldIds")]
     public IReadOnlyList<string>? FieldIds { get; init; }
 

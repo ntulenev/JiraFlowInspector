@@ -74,6 +74,68 @@ public sealed class JiraReportDataClientTests
         capturedUrl.Should().Contain("fields=key,summary,created,resolutiondate");
     }
 
+    [Theory]
+    [InlineData("{{OpenOrResolvedInPeriod}}", true, false)]
+    [InlineData("{{MonthResolvedClause}}", false, false)]
+    [InlineData("(key = AAA-4 OR {{MonthResolvedClause}})", false, true)]
+    public async Task ArchitectureTasksUseResolutionAndAgeAtMonthEnd(string predicate, bool includesOpen, bool includesOlder)
+    {
+        var settings = CreateSettings(monthLabel: "2026-11");
+        var executor = new Mock<IJiraSearchExecutor>(MockBehavior.Strict);
+        var arch = new ArchTasksReportSettings("project = AAA AND " + predicate);
+        var rows = new[]
+        {
+            ArchIssue("1", "2026-11-29T23:00:00Z", "2026-12-03T11:00:00Z"),
+            ArchIssue("2", "2026-11-30T23:00:00Z", null),
+            ArchIssue("3", "2026-10-12T12:00:00Z", null),
+            ArchIssue("4", "2026-10-12T12:00:00Z", null)
+        };
+        executor.Setup(e => e.SearchIssuesAsync(It.IsAny<JqlQuery>(), It.IsAny<JiraSearchFields>(), CancellationToken.None))
+            .ReturnsAsync(rows);
+        var histories = new Dictionary<string, IReadOnlyList<JiraHistoryResponse>>
+        {
+            ["3"] = [Resolution("2026-11-20T12:00:00Z", "Fixed"), Resolution("2026-12-02T00:00:00Z", null)],
+            ["4"] = [Resolution("2026-10-20T12:00:00Z", "Fixed"), Resolution("2026-12-02T00:00:00Z", null)]
+        };
+        executor.Setup(e => e.GetIssueChangelogsAsync(It.IsAny<IReadOnlyList<IssueKey>>(),
+                It.Is<IReadOnlyList<string>>(fields => fields.Contains("resolution")), CancellationToken.None))
+            .ReturnsAsync(histories);
+        var jql = new Mock<IJiraJqlFacade>(MockBehavior.Strict);
+        jql.Setup(f => f.BuildArchTasksQuery(It.IsAny<ArchTasksReportSettings>()))
+            .Returns((ArchTasksReportSettings query) => new JqlQuery(query.BuildJql(settings.Value.ReportPeriod)));
+        executor.Setup(e => e.SearchIssuesAsync(It.Is<JqlQuery>(q => q.Value.Contains("created IS EMPTY", StringComparison.Ordinal)),
+                It.IsAny<JiraSearchFields>(), CancellationToken.None)).ReturnsAsync(includesOlder ? [rows[3]] : []);
+        var run = HistoricalReportTests.DecemberRun();
+        var client = new JiraReportDataClient(executor.Object, jql.Object, Mock.Of<IJiraFieldResolver>(), settings, run);
+
+        var tasks = await client.GetArchTasksAsync(arch, CancellationToken.None);
+
+        tasks.Any(t => t.Key.Value == "AAA-1").Should().Be(includesOpen);
+        tasks.Any(t => t.Key.Value == "AAA-2").Should().BeFalse();
+        tasks.Any(t => t.Key.Value == "AAA-4").Should().Be(includesOlder);
+        if (includesOpen)
+        {
+            var open = tasks.Single(t => t.Key.Value == "AAA-1");
+            open.IsResolved.Should().BeFalse();
+            open.GetElapsed(run.GeneratedAt).Should().Be(TimeSpan.FromDays(1));
+        }
+        tasks.Single(t => t.Key.Value == "AAA-3").ResolvedAt.Should()
+            .Be(new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.Zero));
+    }
+
+    private static JiraIssueKeyResponse ArchIssue(string id, string created, string? resolved) => new()
+    {
+        Id = id,
+        Key = "AAA-" + id,
+        Fields = new JiraIssueFieldsResponse { Created = created, ResolutionDate = resolved, Updated = "2026-12-05T00:00:00Z" }
+    };
+
+    private static JiraHistoryResponse Resolution(string at, string? value) => new()
+    {
+        Created = at,
+        Items = [new JiraHistoryItemResponse { Field = "resolution", ToStatus = value }]
+    };
+
     [Fact(DisplayName = "GetUnresolved30DaysTasksAsync uses configured JQL and returns task details")]
     [Trait("Category", "Unit")]
     public async Task GetUnresolved30DaysTasksAsyncWhenCalledReturnsTasks()
@@ -1121,6 +1183,8 @@ public sealed class JiraReportDataClientTests
                 new ReleaseIssuesJqlBuilder(resolvedSettings),
                 new ArchTasksJqlBuilder(resolvedSettings),
                 new GlobalIncidentsJqlBuilder(resolvedSettings)),
-            new JiraFieldResolver(transport));
+            new JiraFieldResolver(transport),
+            resolvedSettings,
+            new ReportRunContext(DateTimeOffset.MaxValue));
     }
 }

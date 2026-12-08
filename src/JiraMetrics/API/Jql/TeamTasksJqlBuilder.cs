@@ -158,8 +158,8 @@ public sealed class TeamTasksJqlBuilder
     {
         var escapedDoneStatus = doneStatusName.Value.EscapeJqlString();
         return
-            $"status CHANGED TO \"{escapedDoneStatus}\" AFTER \"{periodStart:yyyy-MM-dd}\" "
-            + $"BEFORE \"{periodEndExclusive:yyyy-MM-dd}\" AND status = \"{escapedDoneStatus}\"";
+            $"status CHANGED TO \"{escapedDoneStatus}\" DURING "
+            + $"(\"{periodStart:yyyy-MM-dd}\", \"{periodEndExclusive:yyyy-MM-dd}\")";
     }
 
     private static string BuildExcludedStatusesClause(StatusName doneStatusName, StatusName? rejectStatusName)

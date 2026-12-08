@@ -31,7 +31,7 @@ public sealed class ArchTasksReportSettingsTests
 
         // Assert
         jql.Should().Be(
-            "project = AAA AND (resolved IS EMPTY OR (resolved >= \"2026-03-01\" AND resolved < \"2026-04-01\")) ORDER BY created ASC");
+            "project = AAA AND (created < \"2026-04-01\" AND (resolved IS EMPTY OR resolved >= \"2026-03-01\")) ORDER BY created ASC");
     }
 
     [Fact(DisplayName = "BuildJql replaces resolved clause with explicit date range")]
@@ -48,6 +48,6 @@ public sealed class ArchTasksReportSettingsTests
 
         // Assert
         jql.Should().Be(
-            "project = AAA AND (resolved IS EMPTY OR (resolved >= \"2026-03-16\" AND resolved < \"2026-03-30\")) ORDER BY created ASC");
+            "project = AAA AND (created < \"2026-03-30\" AND (resolved IS EMPTY OR resolved >= \"2026-03-16\")) ORDER BY created ASC");
     }
 }

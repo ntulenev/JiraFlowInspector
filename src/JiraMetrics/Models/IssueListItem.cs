@@ -59,17 +59,17 @@ public sealed record IssueListItem
     /// <summary>
     /// Gets a value indicating whether the issue was reproduced on production.
     /// </summary>
-    public bool ReporducedOnProd { get; }
+    public bool ReporducedOnProd { get; internal init; }
 
     /// <summary>
     /// Gets optional issue priority.
     /// </summary>
-    public string? Priority { get; }
+    public string? Priority { get; internal init; }
 
     /// <summary>
     /// Gets linked issues.
     /// </summary>
-    public IReadOnlyList<IssueLinkItem> IssueLinks { get; }
+    public IReadOnlyList<IssueLinkItem> IssueLinks { get; internal init; }
 
     /// <summary>
     /// Gets optional issue type name.

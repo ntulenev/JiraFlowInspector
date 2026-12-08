@@ -1,0 +1,81 @@
+using JiraMetrics.Helpers;
+using JiraMetrics.Models;
+using JiraMetrics.Models.ValueObjects;
+using JiraMetrics.Transport.Models;
+
+namespace JiraMetrics.API.Mapping;
+
+/// <summary>
+/// Reverses later Jira changes to recover the bug classification and test links at the reporting boundary.
+/// </summary>
+internal static class JiraHistoricalIssueDetails
+{
+    internal static IssueListItem Restore(IssueListItem row, IReadOnlyList<JiraHistoryResponse> history,
+        IssueListMappingContext? context, ReportWindow window)
+    {
+        var priority = row.Priority;
+        var onProduction = row.ReporducedOnProd;
+        var links = row.IssueLinks.ToList();
+        var later = history.Select(entry => (At: entry.Created.ParseNullableDateTimeOffset(), entry.Id, entry.Items))
+            .Where(entry => entry.At is { } at && !window.Observed(at))
+            .OrderByDescending(static entry => entry.At)
+            .ThenByDescending(static entry => entry.Id);
+        foreach (var change in later.SelectMany(static entry => entry.Items.Reverse()))
+        {
+            if (string.Equals(change.Field, "priority", StringComparison.OrdinalIgnoreCase))
+            {
+                priority = change.FromStatus;
+            }
+            else if (context?.ReporducedOnProdFieldName is { } marker
+                && (string.Equals(change.Field, marker.Value, StringComparison.OrdinalIgnoreCase)
+                    || (change.FieldId is not null && (change.FieldId == context.ReporducedOnProdFieldId?.Value
+                        || change.FieldId == marker.Value))))
+            {
+                onProduction = change.FromStatus?.Trim('[', ']').Split(',',
+                    StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Any(JiraSearchIssueMapper.IsProductionValue) == true;
+            }
+            else if (context?.IncludeIssueLinks == true && string.Equals(change.Field, "Link", StringComparison.OrdinalIgnoreCase))
+            {
+                if (ParseLink(change.To, change.ToStatus) is { } added)
+                {
+                    _ = links.RemoveAll(link => SameLink(link, added));
+                }
+
+                if (ParseLink(change.From, change.FromStatus) is { } removed && !links.Exists(link => SameLink(link, removed)))
+                {
+                    links.Add(removed);
+                }
+            }
+        }
+
+        return row with { Priority = priority, ReporducedOnProd = onProduction, IssueLinks = links };
+    }
+
+    private static IssueLinkItem? ParseLink(string? key, string? description)
+    {
+        if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(description))
+        {
+            return null;
+        }
+
+        foreach (var prefix in _linkPrefixes)
+        {
+            var suffix = " " + key;
+            if (description.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                && description.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
+                && description.Length > prefix.Length + suffix.Length)
+            {
+                return new IssueLinkItem(new IssueKey(key), description[prefix.Length..^suffix.Length].Trim());
+            }
+        }
+
+        throw new JiraMappingException($"Cannot reconstruct the historical link to {key}.");
+    }
+
+    private static bool SameLink(IssueLinkItem left, IssueLinkItem right) =>
+        string.Equals(left.Key.Value, right.Key.Value, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(left.RelationName, right.RelationName, StringComparison.OrdinalIgnoreCase);
+
+    private static readonly string[] _linkPrefixes = ["This work item ", "This issue "];
+}

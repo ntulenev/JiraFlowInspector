@@ -14,6 +14,24 @@ public sealed class JiraHistoryItemResponse
     public string? Field { get; init; }
 
     /// <summary>
+    /// Gets the stable Jira field identifier when supplied.
+    /// </summary>
+    [JsonPropertyName("fieldId")]
+    public string? FieldId { get; init; }
+
+    /// <summary>
+    /// Gets the previous raw field value, including the key of a removed link.
+    /// </summary>
+    [JsonPropertyName("from")]
+    public string? From { get; init; }
+
+    /// <summary>
+    /// Gets the new raw field value, including the key of an added link.
+    /// </summary>
+    [JsonPropertyName("to")]
+    public string? To { get; init; }
+
+    /// <summary>
     /// Gets previous status name.
     /// </summary>
     [JsonPropertyName("fromString")]

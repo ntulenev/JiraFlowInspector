@@ -10,6 +10,13 @@ namespace JiraMetrics.Transport.Models;
 public sealed class JiraBulkHistoryResponse
 {
     /// <summary>
+    /// Gets the change group id used to order events with the same timestamp.
+    /// </summary>
+    [JsonPropertyName("id")]
+    [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    public long Id { get; init; }
+
+    /// <summary>
     /// Gets changelog creation timestamp. Jira bulk endpoint may return Unix seconds or Unix milliseconds.
     /// </summary>
     [JsonPropertyName("created")]
@@ -25,6 +32,7 @@ public sealed class JiraBulkHistoryResponse
     {
         return new JiraHistoryResponse
         {
+            Id = Id,
             Created = ConvertCreatedToIsoString(),
             Items = Items
         };

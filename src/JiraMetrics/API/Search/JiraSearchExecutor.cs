@@ -66,10 +66,18 @@ public sealed class JiraSearchExecutor : IJiraSearchExecutor
         return response.Issues;
     }
 
+    public Task<IReadOnlyDictionary<string, IReadOnlyList<JiraHistoryResponse>>> GetIssueChangelogsAsync(
+        IReadOnlyList<IssueKey> issueKeys,
+        CancellationToken cancellationToken) =>
+        GetIssueChangelogsAsync(issueKeys, _bulkChangelogFieldIds, cancellationToken);
+
+    /// <inheritdoc />
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<JiraHistoryResponse>>> GetIssueChangelogsAsync(
         IReadOnlyList<IssueKey> issueKeys,
+        IReadOnlyList<string> fieldIds,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(fieldIds);
         ArgumentNullException.ThrowIfNull(issueKeys);
 
         if (issueKeys.Count == 0)
@@ -86,7 +94,7 @@ public sealed class JiraSearchExecutor : IJiraSearchExecutor
                     new Uri("rest/api/3/changelog/bulkfetch", UriKind.Relative),
                     new JiraBulkChangelogFetchRequest
                     {
-                        FieldIds = _bulkChangelogFieldIds,
+                        FieldIds = fieldIds.Count == 0 ? null : fieldIds,
                         IssueIdsOrKeys = [.. issueKeys.Select(static key => key.Value)],
                         MaxResults = BULK_CHANGELOG_PAGE_SIZE,
                         NextPageToken = nextPageToken
