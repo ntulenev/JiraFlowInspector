@@ -7,10 +7,6 @@ namespace JiraMetrics.Models.Configuration;
 /// </summary>
 public sealed record TestCoverageSettings
 {
-    private const string DEFAULT_TEST_PROJECT_KEY = "QA";
-    private const string DEFAULT_LINK_NAME = "is tested by";
-    private static readonly IssueTypeName[] _defaultIssueTypes = [new("SuperTask")];
-
     /// <summary>
     /// Initializes a new instance of the <see cref="TestCoverageSettings"/> class.
     /// </summary>
@@ -49,4 +45,8 @@ public sealed record TestCoverageSettings
     /// Gets issue-link relation name that marks tested tasks.
     /// </summary>
     public string LinkName { get; }
+
+    private const string DEFAULT_TEST_PROJECT_KEY = "QA";
+    private const string DEFAULT_LINK_NAME = "is tested by";
+    private static readonly IssueTypeName[] _defaultIssueTypes = [new("SuperTask")];
 }

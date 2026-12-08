@@ -128,6 +128,25 @@ internal static partial class HtmlDocumentComposer
             "</a>"));
     }
 
+    /// <summary>
+    /// Defines a report navigation group and its child section identifiers.
+    /// </summary>
+    /// <param name="ParentSectionId">Section used as the group heading.</param>
+    /// <param name="Key">Group identifier in the navigation markup.</param>
+    /// <param name="SubsectionsLabel">Accessible label for the child links.</param>
+    /// <param name="ChildSectionIds">Sections linked below the group heading.</param>
+    private sealed record NavigationGroup(
+        string ParentSectionId,
+        string Key,
+        string SubsectionsLabel,
+        IReadOnlySet<string> ChildSectionIds);
+
+    [GeneratedRegex("<section\\s+class=\"[^\"]*table-section[^\"]*\"\\s+id=\"(?<id>[^\"]+)\">\\s*<div\\s+class=\"section-header\"><h2>(?<title>.*?)</h2></div>", RegexOptions.CultureInvariant | RegexOptions.Singleline)]
+    private static partial Regex SectionHeadingRegex();
+
+    [GeneratedRegex("<.*?>", RegexOptions.CultureInvariant)]
+    private static partial Regex TagRegex();
+
     private static readonly NavigationGroup[] _navigationGroups =
     [
         new(
@@ -169,16 +188,4 @@ internal static partial class HtmlDocumentComposer
                 "components-release-table"
             })
     ];
-
-    private sealed record NavigationGroup(
-        string ParentSectionId,
-        string Key,
-        string SubsectionsLabel,
-        IReadOnlySet<string> ChildSectionIds);
-
-    [GeneratedRegex("<section\\s+class=\"[^\"]*table-section[^\"]*\"\\s+id=\"(?<id>[^\"]+)\">\\s*<div\\s+class=\"section-header\"><h2>(?<title>.*?)</h2></div>", RegexOptions.CultureInvariant | RegexOptions.Singleline)]
-    private static partial Regex SectionHeadingRegex();
-
-    [GeneratedRegex("<.*?>", RegexOptions.CultureInvariant)]
-    private static partial Regex TagRegex();
 }

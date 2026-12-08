@@ -28,13 +28,13 @@ public sealed class AppSettingsTests
             testProjectKey: new ProjectKey("QA"),
             linkName: "is tested by");
         var internalIncidentIssueNames = new List<IssueTypeName> { new("Incident") };
-        var releaseReport = new ReleaseReportSettings(new ProjectKey("RLS"), "Processing", "Change completion date");
+        var releaseReport = new ReleaseReportSettings(new ProjectKey("RLS"), "Platform", "Change completion date");
         var archTasksReport = new ArchTasksReportSettings(
             "project = AAA AND type = \"Arch Review\" AND (resolved IS EMPTY OR {{MonthResolvedClause}}) ORDER BY created ASC");
         var globalIncidentsReport = new GlobalIncidentsReportSettings(
             namespaceName: "Incidents",
             jqlFilter: "labels = SERVICE",
-            searchPhrase: "ORX disab",
+            searchPhrase: "API disab",
             additionalFieldNames: ["Business Impact"]);
         var pdfReport = new PdfReportSettings(enabled: true, outputPath: "report.pdf");
         var excludedDays = new List<DateOnly> { new(2026, 2, 3), new(2026, 2, 4) };

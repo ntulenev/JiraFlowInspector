@@ -49,7 +49,11 @@ public sealed class JiraApplication : IJiraApplication
 
         try
         {
-            await EnsureReportAccessAsync(cancellationToken).ConfigureAwait(false);
+            if (!await TryAuthenticateAsync(cancellationToken).ConfigureAwait(false))
+            {
+                return JiraApplicationExitCode.ReportLoadFailed;
+            }
+
             _reportPresenter.ShowLoadingStarted();
             var loadResult = await _reportLoader.LoadAsync(cancellationToken).ConfigureAwait(false);
             if (loadResult is ReportLoadResult.Failure failure)
@@ -77,7 +81,7 @@ public sealed class JiraApplication : IJiraApplication
         }
     }
 
-    private async Task EnsureReportAccessAsync(CancellationToken cancellationToken)
+    private async Task<bool> TryAuthenticateAsync(CancellationToken cancellationToken)
     {
         _statusPresenter.ShowAuthenticationStarted();
 
@@ -85,6 +89,12 @@ public sealed class JiraApplication : IJiraApplication
         {
             var user = await _reportLoader.GetReportUserAsync(cancellationToken).ConfigureAwait(false);
             _statusPresenter.ShowAuthenticationSucceeded(user);
+            return true;
+        }
+        catch (Exception ex) when (ReportLoadExceptionClassifier.IsExpected(ex))
+        {
+            _statusPresenter.ShowAuthenticationFailed(ErrorMessage.FromException(ex));
+            return false;
         }
         catch (Exception ex)
         {
@@ -92,6 +102,7 @@ public sealed class JiraApplication : IJiraApplication
             throw;
         }
     }
+
     private readonly IJiraStatusPresenter _statusPresenter;
     private readonly IJiraRequestTelemetryCollector _requestTelemetryCollector;
     private readonly IJiraApplicationReportLoader _reportLoader;

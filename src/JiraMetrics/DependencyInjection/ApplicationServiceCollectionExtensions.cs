@@ -14,6 +14,10 @@ namespace JiraMetrics.DependencyInjection;
 /// </summary>
 internal static class ApplicationServiceCollectionExtensions
 {
+    /// <summary>
+    /// Registers the scoped reporting workflow.
+    /// </summary>
+    /// <param name="services">Service collection for the application host.</param>
     public static IServiceCollection AddJiraApplication(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -24,23 +28,23 @@ internal static class ApplicationServiceCollectionExtensions
 
         return services
             .AddScoped<IJiraApplicationReportLoader>(sp => new JiraApplicationReportLoader(
-                sp.GetRequiredService<IOptions<AppSettings>>().Value,
+                sp.GetRequiredService<IOptions<AppSettings>>(),
                 sp.GetRequiredService<IJiraApplicationDataFacade>()))
             .AddScoped<IJiraApplicationReportPresenter>(sp => new JiraApplicationReportPresenter(
-                sp.GetRequiredService<IOptions<AppSettings>>().Value,
+                sp.GetRequiredService<IOptions<AppSettings>>(),
                 sp.GetRequiredService<IJiraStatusPresenter>(),
                 sp.GetRequiredService<IJiraReportSectionsPresenter>(),
                 sp.GetRequiredService<IJiraDiagnosticsPresenter>()))
             .AddScoped(sp => new JiraTransitionAnalysisRunner(
-                sp.GetRequiredService<IOptions<AppSettings>>().Value,
+                sp.GetRequiredService<IOptions<AppSettings>>(),
                 sp.GetRequiredService<IJiraApplicationDataFacade>(),
                 sp.GetRequiredService<IJiraApplicationAnalysisFacade>(),
                 sp.GetRequiredService<IJiraStatusPresenter>()))
             .AddScoped(sp => new JiraReportDataFactory(
-                sp.GetRequiredService<IOptions<AppSettings>>().Value,
+                sp.GetRequiredService<IOptions<AppSettings>>(),
                 sp.GetRequiredService<ReportRunContext>()))
             .AddScoped<IJiraApplicationAnalysisRunner>(sp => new JiraApplicationAnalysisRunner(
-                sp.GetRequiredService<IOptions<AppSettings>>().Value,
+                sp.GetRequiredService<IOptions<AppSettings>>(),
                 sp.GetRequiredService<JiraTransitionAnalysisRunner>(),
                 sp.GetRequiredService<IJiraPresentationService>(),
                 sp.GetRequiredService<JiraReportDataFactory>(),

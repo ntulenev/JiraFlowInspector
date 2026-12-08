@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 using JiraMetrics.Models.Configuration;
 
 using Microsoft.Extensions.Configuration;
@@ -11,6 +13,13 @@ namespace JiraMetrics.DependencyInjection;
 /// </summary>
 internal static class ConfigurationServiceCollectionExtensions
 {
+    /// <summary>
+    /// Registers raw Jira options and validated report settings.
+    /// </summary>
+    /// <param name="services">Service collection for the application host.</param>
+    /// <param name="configuration">Configuration supplied by the host.</param>
+    [SuppressMessage("ApiDesign", "RS0030:Do not use banned APIs",
+        Justification = "This DI registration owns configuration binding.")]
     public static IServiceCollection AddJiraConfiguration(
         this IServiceCollection services,
         IConfiguration configuration)
@@ -20,14 +29,10 @@ internal static class ConfigurationServiceCollectionExtensions
 
         _ = services
             .AddOptions<JiraOptions>()
-            .Bind(configuration.GetSection("Jira"))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
+            .Bind(configuration.GetSection(JiraOptions.SECTION_NAME))
+            .ValidateDataAnnotations();
 
-        return services.AddSingleton(sp =>
-        {
-            var source = sp.GetRequiredService<IOptions<JiraOptions>>().Value;
-            return Options.Create(AppSettingsFactory.Create(source));
-        });
+        _ = services.AddOptions<AppSettings>().ValidateOnStart();
+        return services.AddSingleton<IOptionsFactory<AppSettings>, AppSettingsFactory>();
     }
 }

@@ -25,11 +25,11 @@ public sealed class TestCoverageLoaderTests
             DoneIssues =
             [
                 new IssueListItem(
-                    new IssueKey("ADF-1"),
+                    new IssueKey("APP-1"),
                     new IssueSummary("Covered task"),
                     issueLinks: [new IssueLinkItem(new IssueKey("QA-1"), "is tested by")]),
                 new IssueListItem(
-                    new IssueKey("ADF-2"),
+                    new IssueKey("APP-2"),
                     new IssueSummary("Uncovered task"),
                     issueLinks: [new IssueLinkItem(new IssueKey("BUG-1"), "is tested by")])
             ]
@@ -52,7 +52,7 @@ public sealed class TestCoverageLoaderTests
             new JiraBaseUrl("https://example.atlassian.net"),
             new JiraEmail("user@example.com"),
             new JiraApiToken("token"),
-            new ProjectKey("ADF"),
+            new ProjectKey("APP"),
             new StatusName("Done"),
             null,
             [new StageName("Code Review")],

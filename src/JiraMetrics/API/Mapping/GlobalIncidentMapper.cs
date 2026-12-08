@@ -2,11 +2,11 @@ using System.Globalization;
 using System.Text.Json;
 
 using JiraMetrics.API.FieldResolution;
+using JiraMetrics.Helpers;
 using JiraMetrics.Models;
 using JiraMetrics.Models.ValueObjects;
 using JiraMetrics.Transport.Models;
 
-#pragma warning disable CS1591
 namespace JiraMetrics.API.Mapping;
 
 /// <summary>
@@ -167,7 +167,7 @@ public static class GlobalIncidentMapper
 
         if (DateOnly.TryParseExact(resolvedValue, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
         {
-            return TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(TimeOnly.MinValue), calendarTimeZone);
+            return DateTimeOffsetHelpers.StartOfDay(date, calendarTimeZone);
         }
 
         if (DateTimeOffset.TryParseExact(
@@ -242,5 +242,4 @@ public static class GlobalIncidentMapper
     }
 
 }
-#pragma warning restore CS1591
 

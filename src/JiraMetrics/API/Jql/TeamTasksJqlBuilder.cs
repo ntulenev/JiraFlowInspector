@@ -1,6 +1,6 @@
+using JiraMetrics.Helpers;
 using JiraMetrics.Models.Configuration;
 using JiraMetrics.Models.ValueObjects;
-using JiraMetrics.Helpers;
 
 using Microsoft.Extensions.Options;
 

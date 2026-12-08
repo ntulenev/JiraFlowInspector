@@ -7,7 +7,6 @@ using JiraMetrics.Transport.Models;
 
 using Microsoft.Extensions.Options;
 
-#pragma warning disable CS1591
 namespace JiraMetrics.API.Mapping;
 
 /// <summary>
@@ -35,6 +34,7 @@ public sealed class IssueTimelineMapper : IIssueTimelineMapper
         _settings = resolved;
     }
 
+    /// <inheritdoc />
     public IssueTimeline Map(JiraIssueResponse response, IssueKey fallbackKey)
     {
         ArgumentNullException.ThrowIfNull(response);
@@ -56,7 +56,7 @@ public sealed class IssueTimelineMapper : IIssueTimelineMapper
                 StatusName.FromNullable(item.Change.FromStatus),
                 StatusName.FromNullable(item.Change.ToStatus)))
             .ToArray();
-        var transitions = _transitionBuilder.BuildTransitions(statusChanges, created);
+        var transitions = _transitionBuilder.BuildTransitions(statusChanges, created, _runContext.JiraTimeZone);
         var resolution = response.Fields.ResolutionDate.ParseNullableDateTimeOffset();
         var endTime = window.AsOf;
         if (resolution is { } at && window.Observed(at))
@@ -119,5 +119,4 @@ public sealed class IssueTimelineMapper : IIssueTimelineMapper
     private readonly ReportRunContext _runContext;
     private readonly AppSettings _settings;
 }
-#pragma warning restore CS1591
 

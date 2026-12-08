@@ -528,8 +528,8 @@ public sealed class SpectreJiraPresentationServiceTests
         {
             service.ShowBugRatio(
                 [new IssueTypeName("Bug")],
-                "NOVA Team",
-                "Processing",
+                "DEMO Team",
+                "Platform",
                 new IssueRatioSnapshot(
                     new ItemCount(8),
                     new ItemCount(1),
@@ -545,7 +545,7 @@ public sealed class SpectreJiraPresentationServiceTests
         // Assert
         output.Should().Contain("Bug ratio");
         output.Should().Contain("Filtered by:");
-        output.Should().Contain("NOVA Team = Processing");
+        output.Should().Contain("DEMO Team = Platform");
         output.Should().NotContain("Created this month");
         output.Should().Contain("Open in selected period");
         output.Should().Contain("Done in selected period");
@@ -577,8 +577,8 @@ public sealed class SpectreJiraPresentationServiceTests
         var output = await RunWithTestConsoleAsync(console =>
         {
             service.ShowAllTasksRatio(
-                "ADF Team",
-                "Processing",
+                "APP Team",
+                "Platform",
                 new IssueRatioSnapshot(
                     new ItemCount(47),
                     new ItemCount(33),
@@ -594,7 +594,7 @@ public sealed class SpectreJiraPresentationServiceTests
         // Assert
         output.Should().Contain("All tasks ratio");
         output.Should().Contain("Filtered by:");
-        output.Should().Contain("ADF Team = Processing");
+        output.Should().Contain("APP Team = Platform");
         output.Should().Contain("Issue types");
         output.Should().Contain("All");
         output.Should().Contain("Open in selected period");
@@ -876,7 +876,7 @@ public sealed class SpectreJiraPresentationServiceTests
         // Arrange
         var service = new SpectreJiraPresentationService();
         var settings = new ArchTasksReportSettings(
-            "project = ADF AND type = \"Arch Review\" AND (resolved IS EMPTY OR {{MonthResolvedClause}}) ORDER BY created ASC");
+            "project = APP AND type = \"Arch Review\" AND (resolved IS EMPTY OR {{MonthResolvedClause}}) ORDER BY created ASC");
 
         // Act
         var output = await RunWithTestConsoleAsync(console =>
@@ -885,7 +885,7 @@ public sealed class SpectreJiraPresentationServiceTests
                 settings,
                 [
                     new ArchTaskItem(
-                        new IssueKey("ADF-1"),
+                        new IssueKey("APP-1"),
                         new IssueSummary("Architecture review for wallet flow"),
                         new DateTimeOffset(2026, 3, 2, 9, 30, 0, TimeSpan.Zero),
                         new DateTimeOffset(2026, 3, 5, 12, 0, 0, TimeSpan.Zero))
@@ -896,13 +896,13 @@ public sealed class SpectreJiraPresentationServiceTests
         // Assert
         output.Should().Contain("Architecture tasks report");
         output.Should().Contain("JQL:");
-        output.Should().Contain("project = ADF");
+        output.Should().Contain("project = APP");
         output.Should().Contain("Jira ID");
         output.Should().Contain("Created At");
         output.Should().Contain("Resolved At");
         output.Should().Contain("Days in work");
         output.Should().Contain("Title");
-        output.Should().Contain("ADF-1");
+        output.Should().Contain("APP-1");
         output.Should().Contain("Architecture");
         output.Should().Contain("review for");
         output.Should().Contain("Total tasks:");
@@ -918,7 +918,7 @@ public sealed class SpectreJiraPresentationServiceTests
         var service = new SpectreJiraPresentationService();
         var settings = new ReleaseReportSettings(
             new ProjectKey("RLS"),
-            "Processing",
+            "Platform",
             "Change completion date");
 
         // Act
@@ -939,7 +939,7 @@ public sealed class SpectreJiraPresentationServiceTests
         // Assert
         output.Should().Contain("Release report");
         output.Should().Contain("All releases by label");
-        output.Should().Contain("Processing");
+        output.Should().Contain("Platform");
         output.Should().Contain("Hot-fix markers:");
         output.Should().Contain("Change type = Emergency");
         output.Should().Contain("#");
@@ -971,11 +971,11 @@ public sealed class SpectreJiraPresentationServiceTests
         var service = new SpectreJiraPresentationService();
         var settings = new ReleaseReportSettings(
             new ProjectKey("RLS"),
-            "Processing",
+            "Platform",
             "Change completion date",
             "Components",
             environmentFieldName: "customfield_10865",
-            environmentFieldValue: "P005");
+            environmentFieldValue: "PROD");
 
         // Act
         var output = await RunWithTestConsoleAsync(console =>
@@ -991,8 +991,8 @@ public sealed class SpectreJiraPresentationServiceTests
                         tasks: 3,
                         components: 2,
                         status: new StatusName("In QA"),
-                        componentNames: ["Flux", "Nebula PostgreSQL Database"],
-                        environmentNames: ["P005", "S005"],
+                        componentNames: ["API", "Database"],
+                        environmentNames: ["PROD", "TEST"],
                         rollbackType: "Full rollback"),
                     new ReleaseIssueItem(
                         new IssueKey("RLS-2"),
@@ -1001,8 +1001,8 @@ public sealed class SpectreJiraPresentationServiceTests
                         tasks: 1,
                         components: 1,
                         status: new StatusName("Done"),
-                        componentNames: ["Flux"],
-                        environmentNames: ["P005"])
+                        componentNames: ["API"],
+                        environmentNames: ["PROD"])
                 ]);
             return Task.FromResult(console.Output);
         });
@@ -1016,8 +1016,8 @@ public sealed class SpectreJiraPresentationServiceTests
         output.Should().Contain("Tasks");
         output.Should().Contain("In QA");
         output.Should().Contain("2");
-        output.Should().Contain("P005");
-        output.Should().Contain("S005");
+        output.Should().Contain("PROD");
+        output.Should().Contain("TEST");
         output.Should().Contain("Components release table");
         output.Should().Contain("Component name");
         output.Should().Contain("Release counts");
@@ -1026,14 +1026,14 @@ public sealed class SpectreJiraPresentationServiceTests
         output.Should().Contain("Rollbacks count:");
         output.Should().Contain("Full");
         output.Should().Contain("rollback");
-        output.Should().Contain("Flux");
-        output.Should().Contain("Nebula PostgreSQL Database");
+        output.Should().Contain("API");
+        output.Should().Contain("Database");
 
-        var fluxIndex = output.IndexOf("Flux", StringComparison.Ordinal);
-        var adfIndex = output.IndexOf("Nebula PostgreSQL Database", StringComparison.Ordinal);
-        fluxIndex.Should().BeGreaterThanOrEqualTo(0);
-        adfIndex.Should().BeGreaterThanOrEqualTo(0);
-        fluxIndex.Should().BeLessThan(adfIndex);
+        var apiIndex = output.IndexOf("API", StringComparison.Ordinal);
+        var databaseIndex = output.IndexOf("Database", StringComparison.Ordinal);
+        apiIndex.Should().BeGreaterThanOrEqualTo(0);
+        databaseIndex.Should().BeGreaterThanOrEqualTo(0);
+        apiIndex.Should().BeLessThan(databaseIndex);
 
         var componentsSectionIndex = output.IndexOf("Components release table", StringComparison.Ordinal);
         componentsSectionIndex.Should().BeGreaterThanOrEqualTo(0);
@@ -1049,11 +1049,11 @@ public sealed class SpectreJiraPresentationServiceTests
         var service = new SpectreJiraPresentationService();
         var settings = new ReleaseReportSettings(
             new ProjectKey("RLS"),
-            "Processing",
+            "Platform",
             "Change completion date",
             "Components",
             environmentFieldName: "customfield_10865",
-            environmentFieldValue: "P005");
+            environmentFieldValue: "PROD");
 
         // Act
         var output = await RunWithTestConsoleAsync(console =>
@@ -1093,7 +1093,7 @@ public sealed class SpectreJiraPresentationServiceTests
         var service = new SpectreJiraPresentationService();
         var settings = new GlobalIncidentsReportSettings(
             namespaceName: "Incidents",
-            jqlFilter: "(labels = ORX OR summary ~ \"ORX\") AND (summary ~ \"disab*\" OR summary ~ \"downtime\")",
+            jqlFilter: "(labels = API OR summary ~ \"API\") AND (summary ~ \"disab*\" OR summary ~ \"downtime\")",
             additionalFieldNames: ["Business Impact"]);
 
         // Act
@@ -1104,15 +1104,15 @@ public sealed class SpectreJiraPresentationServiceTests
                 ReportPeriod.FromMonthLabel(new MonthLabel("2026-03")),
                 [
                     new GlobalIncidentItem(
-                        new IssueKey("INC-11861"),
-                        new IssueSummary("NOVA - ORX disabled 10/03/2026"),
+                        new IssueKey("INC-18"),
+                        new IssueSummary("DEMO - API unavailable during maintenance"),
                         new DateTimeOffset(2026, 3, 10, 2, 34, 0, TimeSpan.Zero),
                         new DateTimeOffset(2026, 3, 10, 3, 23, 0, TimeSpan.Zero),
                         impact: "Significant / Large",
                         urgency: "High",
                         additionalFields: new Dictionary<string, string?>
                         {
-                            ["Business Impact"] = "ORX live feed unavailable"
+                            ["Business Impact"] = "API live feed unavailable"
                         })
                 ]);
             return Task.FromResult(console.Output);
@@ -1123,7 +1123,7 @@ public sealed class SpectreJiraPresentationServiceTests
         output.Should().Contain("Namespace:");
         output.Should().Contain("Incidents");
         output.Should().Contain("JQL filter:");
-        output.Should().Contain("labels = ORX");
+        output.Should().Contain("labels = API");
         output.Should().Contain("downtime");
         output.Should().Contain("Jira ID");
         output.Should().Contain("Start");
@@ -1133,9 +1133,9 @@ public sealed class SpectreJiraPresentationServiceTests
         output.Should().Contain("Impact");
         output.Should().Contain("Urgen");
         output.Should().Contain("Addit");
-        output.Should().Contain("INC-118");
-        output.Should().Contain("NOVA -");
-        output.Should().Contain("ORX");
+        output.Should().Contain("INC-18");
+        output.Should().Contain("DEMO -");
+        output.Should().Contain("API");
         output.Should().Contain("2026-03");
         output.Should().Contain("02:34");
         output.Should().Contain("03:23");
@@ -1173,8 +1173,8 @@ public sealed class SpectreJiraPresentationServiceTests
                 ReportPeriod.FromMonthLabel(new MonthLabel("2026-03")),
                 [
                     new GlobalIncidentItem(
-                        new IssueKey("INC-11861"),
-                        new IssueSummary("NOVA - ORX disabled 10/03/2026"),
+                        new IssueKey("INC-18"),
+                        new IssueSummary("DEMO - API unavailable during maintenance"),
                         new DateTimeOffset(2026, 3, 10, 2, 34, 0, TimeSpan.Zero),
                         new DateTimeOffset(2026, 3, 10, 3, 23, 0, TimeSpan.Zero))
                 ]);

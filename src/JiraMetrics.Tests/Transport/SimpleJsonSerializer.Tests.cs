@@ -13,7 +13,7 @@ public sealed class SimpleJsonSerializerTests
     {
         // Arrange
         var serializer = new SimpleJsonSerializer();
-        var json = "{\"displayname\":\"Jane Doe\",\"emailaddress\":\"user@example.test\",\"accountid\":\"123\"}";
+        var json = /*lang=json,strict*/ "{\"displayname\":\"Jane Doe\",\"emailaddress\":\"user@example.test\",\"accountid\":\"123\"}";
 
         // Act
         var result = serializer.Deserialize<JiraCurrentUserResponse>(json);

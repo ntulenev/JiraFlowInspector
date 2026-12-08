@@ -4,6 +4,8 @@ using JiraMetrics.Models;
 using JiraMetrics.Models.Configuration;
 using JiraMetrics.Models.ValueObjects;
 
+using Microsoft.Extensions.Options;
+
 namespace JiraMetrics.Logic;
 
 /// <summary>
@@ -11,20 +13,27 @@ namespace JiraMetrics.Logic;
 /// </summary>
 internal sealed class JiraApplicationReportLoader : IJiraApplicationReportLoader
 {
+    /// <summary>
+    /// Creates the loader for report data and optional sections.
+    /// </summary>
+    /// <param name="settings">Validated reporting settings.</param>
+    /// <param name="dataFacade">Loads Jira report data.</param>
     public JiraApplicationReportLoader(
-        AppSettings settings,
+        IOptions<AppSettings> settings,
         IJiraApplicationDataFacade dataFacade)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(dataFacade);
 
-        _settings = settings;
+        _settings = settings.Value;
         _dataFacade = dataFacade;
     }
 
+    /// <inheritdoc />
     public Task<JiraAuthUser> GetReportUserAsync(CancellationToken cancellationToken) =>
         _dataFacade.GetCurrentUserAsync(cancellationToken);
 
+    /// <inheritdoc />
     public async Task<ReportLoadResult> LoadAsync(CancellationToken cancellationToken)
     {
         using var pendingLoadsCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

@@ -1,0 +1,8 @@
+T:Microsoft.Extensions.Configuration.IConfiguration; Bind settings in the host or DI registration.
+T:Microsoft.Extensions.Configuration.IConfigurationRoot; Pass typed options to services.
+T:Microsoft.Extensions.Configuration.IConfigurationSection; Pass typed options to services.
+T:Microsoft.Extensions.Configuration.ConfigurationManager; Read configuration in the host or DI registration.
+T:Microsoft.Extensions.Configuration.ConfigurationBinder; Bind settings in the host or DI registration.
+T:Microsoft.Extensions.Logging.Abstractions.NullLogger; Resolve the configured logger from DI.
+T:Microsoft.Extensions.Logging.Abstractions.NullLogger`1; Resolve the configured logger from DI.
+T:Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory; Resolve the configured logger from DI.

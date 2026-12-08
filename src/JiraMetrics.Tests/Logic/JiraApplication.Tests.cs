@@ -145,7 +145,7 @@ public sealed partial class JiraApplicationTests
         // Arrange
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = []
         };
 
@@ -174,7 +174,7 @@ public sealed partial class JiraApplicationTests
         // Arrange
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = [],
             ReleaseIssues = [new ReleaseIssueItem(new IssueKey("RLS-1"), new IssueSummary("Release item"), new DateOnly(2026, 2, 14))],
             CreatedThisMonthIssues =
@@ -195,7 +195,7 @@ public sealed partial class JiraApplicationTests
                 bugIssueNames: [new IssueTypeName("Bug")],
                 releaseReport: new ReleaseReportSettings(
                     new ProjectKey("RLS"),
-                    "Processing",
+                    "Platform",
                     "Change completion date"),
                 createdAfter: new CreatedAfterDate("2026-01-01"))),
             CreateDataFacade(apiClient, presentation),
@@ -226,7 +226,7 @@ public sealed partial class JiraApplicationTests
         // Arrange
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = [new IssueKey("AAA-1"), new IssueKey("AAA-2")],
             FailIssueKeys = [new("AAA-2")],
             IssueToReturn = CreateIssue(new IssueKey("AAA-1"))
@@ -249,6 +249,20 @@ public sealed partial class JiraApplicationTests
         presentation.FailuresShown.Should().BeTrue();
     }
 
+    [Fact]
+    public async Task RunAsyncReturnsLoadFailureWhenJiraRejectsAuthentication()
+    {
+        var client = new FakeApiClient { AuthenticationError = new HttpRequestException("Unauthorized") };
+        var presenter = new FakePresentationService();
+        var app = CreateApplication(Options.Create(CreateSettings()), CreateDataFacade(client, presenter),
+            CreateAnalysisFacade(new JiraLogicService()), presenter, new FakeRequestTelemetryCollector());
+
+        var exitCode = await app.RunAsync();
+
+        exitCode.Should().Be(JiraApplicationExitCode.ReportLoadFailed);
+        presenter.AuthenticationFailedShown.Should().BeTrue();
+    }
+
     [Fact(DisplayName = "RunAsync shows authentication failure and rethrows when auth fails")]
     [Trait("Category", "Unit")]
     public async Task RunAsyncWhenAuthenticationFailsShowsFailureAndRethrows()
@@ -256,7 +270,7 @@ public sealed partial class JiraApplicationTests
         // Arrange
         var apiClient = new FakeApiClient
         {
-            ThrowOnAuth = true
+            AuthenticationError = new InvalidOperationException("Auth failed.")
         };
 
         var presentation = new FakePresentationService();
@@ -285,7 +299,7 @@ public sealed partial class JiraApplicationTests
         // Arrange
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = [new IssueKey("AAA-1")],
             IssueToReturn = CreateIssue(new IssueKey("AAA-1"), new IssueTypeName("Task"))
         };
@@ -314,7 +328,7 @@ public sealed partial class JiraApplicationTests
         // Arrange
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = [new IssueKey("AAA-1")],
             IssueToReturn = CreateIssue(new IssueKey("AAA-1"), new IssueTypeName("Bug")),
             CreatedThisMonthIssues = [new IssueListItem(new IssueKey("AAA-10"), new IssueSummary("Open bug"))],
@@ -355,7 +369,7 @@ public sealed partial class JiraApplicationTests
         // Arrange
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = [new IssueKey("AAA-1")],
             IssueToReturn = CreateIssue(new IssueKey("AAA-1"), new IssueTypeName("Task")),
             CreatedThisMonthIssues =
@@ -398,7 +412,7 @@ public sealed partial class JiraApplicationTests
         // Arrange
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = [new IssueKey("AAA-11")],
             IssueToReturn = CreateIssue(new IssueKey("AAA-11"), new IssueTypeName("Task")),
             CreatedThisMonthIssues =
@@ -435,7 +449,7 @@ public sealed partial class JiraApplicationTests
         // Arrange
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = [new IssueKey("AAA-11")],
             IssueToReturn = CreateIssue(new IssueKey("AAA-11"), new IssueTypeName("Task")),
             CreatedThisMonthIssues =
@@ -474,7 +488,7 @@ public sealed partial class JiraApplicationTests
         // Arrange
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = [new IssueKey("AAA-1")],
             IssueToReturn = CreateIssue(new IssueKey("AAA-1"), new IssueTypeName("Task")),
             ReleaseIssues = [new ReleaseIssueItem(new IssueKey("RLS-1"), new IssueSummary("Release item"), new DateOnly(2026, 2, 14))]
@@ -487,7 +501,7 @@ public sealed partial class JiraApplicationTests
                 issueTypes: [new IssueTypeName("Task")],
                 releaseReport: new ReleaseReportSettings(
                     new ProjectKey("RLS"),
-                    "Processing",
+                    "Platform",
                     "Change completion date"))),
             CreateDataFacade(apiClient, presentation),
             CreateAnalysisFacade(logic),
@@ -510,7 +524,7 @@ public sealed partial class JiraApplicationTests
         // Arrange
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = [new IssueKey("AAA-1")],
             IssueToReturn = CreateIssue(new IssueKey("AAA-1"), new IssueTypeName("Bug")),
             ReleaseIssues = [new ReleaseIssueItem(new IssueKey("RLS-1"), new IssueSummary("Release item"), new DateOnly(2026, 2, 14))],
@@ -527,7 +541,7 @@ public sealed partial class JiraApplicationTests
                 bugIssueNames: [new IssueTypeName("Bug")],
                 releaseReport: new ReleaseReportSettings(
                     new ProjectKey("RLS"),
-                    "ORX",
+                    "API",
                     "Change completion date"))),
             CreateDataFacade(apiClient, presentation),
             CreateAnalysisFacade(logic),
@@ -564,14 +578,14 @@ public sealed partial class JiraApplicationTests
         // Arrange
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = [new IssueKey("AAA-1")],
             IssueToReturn = CreateIssue(new IssueKey("AAA-1"), new IssueTypeName("Task")),
             ReleaseIssues = [new ReleaseIssueItem(new IssueKey("RLS-1"), new IssueSummary("Release item"), new DateOnly(2026, 2, 14))],
             ArchTasks =
             [
                 new ArchTaskItem(
-                    new IssueKey("ADF-7"),
+                    new IssueKey("APP-7"),
                     new IssueSummary("Architecture review"),
                     new DateTimeOffset(2026, 2, 2, 9, 30, 0, TimeSpan.Zero))
             ]
@@ -584,10 +598,10 @@ public sealed partial class JiraApplicationTests
                 issueTypes: [new IssueTypeName("Task")],
                 releaseReport: new ReleaseReportSettings(
                     new ProjectKey("RLS"),
-                    "ADF",
+                    "APP",
                     "Change completion date"),
                 archTasksReport: new ArchTasksReportSettings(
-                    "project = ADF AND type = \"Arch Review\" AND (resolved IS EMPTY OR {{MonthResolvedClause}}) ORDER BY created ASC"))),
+                    "project = APP AND type = \"Arch Review\" AND (resolved IS EMPTY OR {{MonthResolvedClause}}) ORDER BY created ASC"))),
             CreateDataFacade(apiClient, presentation),
             CreateAnalysisFacade(logic),
             presentation,
@@ -618,7 +632,7 @@ public sealed partial class JiraApplicationTests
         // Arrange
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = [new IssueKey("AAA-1")],
             IssueToReturn = CreateIssue(new IssueKey("AAA-1"), new IssueTypeName("Task")),
             ReleaseIssues = [new ReleaseIssueItem(new IssueKey("RLS-1"), new IssueSummary("Release item"), new DateOnly(2026, 2, 14))],
@@ -626,7 +640,7 @@ public sealed partial class JiraApplicationTests
             [
                 new GlobalIncidentItem(
                     new IssueKey("INC-1"),
-                    new IssueSummary("ORX disabled"),
+                    new IssueSummary("API disabled"),
                     new DateTimeOffset(2026, 2, 12, 10, 0, 0, TimeSpan.Zero),
                     new DateTimeOffset(2026, 2, 12, 10, 49, 0, TimeSpan.Zero))
             ]
@@ -639,7 +653,7 @@ public sealed partial class JiraApplicationTests
                 issueTypes: [new IssueTypeName("Task")],
                 releaseReport: new ReleaseReportSettings(
                     new ProjectKey("RLS"),
-                    "ORX",
+                    "API",
                     "Change completion date"),
                 globalIncidentsReport: new GlobalIncidentsReportSettings(jqlFilter: "labels = SERVICE"))),
             CreateDataFacade(apiClient, presentation),
@@ -686,7 +700,7 @@ public sealed partial class JiraApplicationTests
 
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = [new IssueKey("AAA-1")],
             IssueToReturn = rejectedIssue
         };
@@ -729,7 +743,7 @@ public sealed partial class JiraApplicationTests
             hasPullRequest: true);
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = [],
             RejectIssueKeys = [new IssueKey("AAA-1")],
             IssuesByKey =
@@ -797,7 +811,7 @@ public sealed partial class JiraApplicationTests
 
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = [new IssueKey("AAA-1"), new IssueKey("AAA-2")],
             IssuesByKey =
             {
@@ -851,7 +865,7 @@ public sealed partial class JiraApplicationTests
 
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = [new IssueKey("AAA-1")],
             RejectIssueKeys = [new IssueKey("AAA-1"), new IssueKey("AAA-2")],
             IssuesByKey =
@@ -890,7 +904,7 @@ public sealed partial class JiraApplicationTests
         // Arrange
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys =
             [
                 new IssueKey("AAA-1"),
@@ -929,7 +943,7 @@ public sealed partial class JiraApplicationTests
         // Arrange
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = [new IssueKey("AAA-1")],
             IssueToReturn = CreateIssue(new IssueKey("AAA-1"), new IssueTypeName("Task"))
         };
@@ -960,7 +974,7 @@ public sealed partial class JiraApplicationTests
         // Arrange
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = [new IssueKey("AAA-1")],
             IssueToReturn = CreateIssue(new IssueKey("AAA-1"), new IssueTypeName("Task")),
             OpenIssuesByStatus =
@@ -1003,7 +1017,7 @@ public sealed partial class JiraApplicationTests
         // Arrange
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = [new IssueKey("AAA-1")],
             IssueToReturn = CreateIssue(new IssueKey("AAA-1"), new IssueTypeName("Task"))
         };
@@ -1035,7 +1049,7 @@ public sealed partial class JiraApplicationTests
         // Arrange
         var apiClient = new FakeApiClient
         {
-            CurrentUser = new JiraAuthUser(new UserDisplayName("Nikita"), "user@example.com", "123"),
+            CurrentUser = new JiraAuthUser(new UserDisplayName("Demo User"), "user@example.com", "123"),
             IssueKeys = [new IssueKey("AAA-1")],
             IssueToReturn = CreateIssue(new IssueKey("AAA-1"), new IssueTypeName("Task")),
             OpenIssuesByStatus =
@@ -1105,24 +1119,23 @@ public sealed partial class JiraApplicationTests
         ArgumentNullException.ThrowIfNull(presentation);
         ArgumentNullException.ThrowIfNull(requestTelemetryCollector);
 
-        var appSettings = settings.Value;
         var reportRunContext = new ReportRunContext(
             new DateTimeOffset(2026, 2, 3, 23, 59, 58, TimeSpan.FromHours(2)));
 
         return new JiraApplication(
             presentation,
             requestTelemetryCollector,
-            new JiraApplicationReportLoader(appSettings, dataFacade),
-            new JiraApplicationReportPresenter(appSettings, presentation, presentation, presentation),
+            new JiraApplicationReportLoader(settings, dataFacade),
+            new JiraApplicationReportPresenter(settings, presentation, presentation, presentation),
             new JiraApplicationAnalysisRunner(
-                appSettings,
+                settings,
                 new JiraTransitionAnalysisRunner(
-                    appSettings,
+                    settings,
                     dataFacade,
                     analysisFacade,
                     presentation),
                 presentation,
-                new JiraReportDataFactory(appSettings, reportRunContext),
+                new JiraReportDataFactory(settings, reportRunContext),
                 presentation));
     }
 

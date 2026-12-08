@@ -1,6 +1,8 @@
 using JiraMetrics.Models;
 using JiraMetrics.Models.Configuration;
 
+using Microsoft.Extensions.Options;
+
 namespace JiraMetrics.Logic;
 
 /// <summary>
@@ -8,8 +10,16 @@ namespace JiraMetrics.Logic;
 /// </summary>
 internal sealed class JiraApplicationAnalysisRunner : IJiraApplicationAnalysisRunner
 {
+    /// <summary>
+    /// Creates the analysis and rendering workflow.
+    /// </summary>
+    /// <param name="settings">Validated reporting settings.</param>
+    /// <param name="transitionAnalysisRunner">Loads and analyzes selected issue timelines.</param>
+    /// <param name="presentation">Displays analysis results.</param>
+    /// <param name="reportDataFactory">Builds the data shared by report renderers.</param>
+    /// <param name="reportPipeline">Writes the configured report outputs.</param>
     internal JiraApplicationAnalysisRunner(
-        AppSettings settings,
+        IOptions<AppSettings> settings,
         JiraTransitionAnalysisRunner transitionAnalysisRunner,
         IJiraPresentationService presentation,
         JiraReportDataFactory reportDataFactory,
@@ -21,13 +31,14 @@ internal sealed class JiraApplicationAnalysisRunner : IJiraApplicationAnalysisRu
         ArgumentNullException.ThrowIfNull(reportDataFactory);
         ArgumentNullException.ThrowIfNull(reportPipeline);
 
-        _settings = settings;
+        _settings = settings.Value;
         _transitionAnalysisRunner = transitionAnalysisRunner;
         _presentation = presentation;
         _reportDataFactory = reportDataFactory;
         _reportPipeline = reportPipeline;
     }
 
+    /// <inheritdoc />
     public async Task<ReportGenerationOutcome> RunAsync(
         JiraApplicationReportData reportData,
         CancellationToken cancellationToken)

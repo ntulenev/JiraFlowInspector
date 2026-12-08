@@ -52,25 +52,45 @@ internal static class JiraHistoricalIssueDetails
         return row with { Priority = priority, ReporducedOnProd = onProduction, IssueLinks = links };
     }
 
-    private static IssueLinkItem? ParseLink(string? key, string? description)
+    private static IssueLinkItem? ParseLink(string? reference, string? description)
     {
-        if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(description))
+        if (string.IsNullOrWhiteSpace(reference) && string.IsNullOrWhiteSpace(description))
         {
             return null;
         }
 
-        foreach (var prefix in _linkPrefixes)
+        description = description?.Trim();
+        if (description is not null)
         {
-            var suffix = " " + key;
-            if (description.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-                && description.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
-                && description.Length > prefix.Length + suffix.Length)
+            var prefix = Array.Find(_linkPrefixes, value =>
+                description.StartsWith(value, StringComparison.OrdinalIgnoreCase));
+            var separator = description.LastIndexOf(' ');
+            if (prefix is not null && separator > prefix.Length)
             {
-                return new IssueLinkItem(new IssueKey(key), description[prefix.Length..^suffix.Length].Trim());
+                var key = description[(separator + 1)..];
+                var relation = description[prefix.Length..separator].Trim();
+                if (relation.Length > 0 && IsLinkedIssueKey(key, reference))
+                {
+                    return new IssueLinkItem(new IssueKey(key), relation);
+                }
             }
         }
 
-        throw new JiraMappingException($"Cannot reconstruct the historical link to {key}.");
+        throw new JiraMappingException("Cannot reconstruct the issue relation from Jira link history.");
+    }
+
+    private static bool IsLinkedIssueKey(string key, string? reference)
+    {
+        var separator = key.LastIndexOf('-');
+        if (separator <= 0 || separator == key.Length - 1
+            || !key[(separator + 1)..].All(char.IsAsciiDigit))
+        {
+            return false;
+        }
+
+        return string.IsNullOrWhiteSpace(reference)
+            || reference.All(char.IsAsciiDigit)
+            || key.Equals(reference, StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool SameLink(IssueLinkItem left, IssueLinkItem right) =>

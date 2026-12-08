@@ -14,7 +14,7 @@ public sealed class ReleaseReportSettingsTests
         // Act
         var settings = new ReleaseReportSettings(
             new ProjectKey("RLS"),
-            "Processing",
+            "Platform",
             "Change completion date");
 
         // Assert
@@ -31,7 +31,7 @@ public sealed class ReleaseReportSettingsTests
         // Act
         var settings = new ReleaseReportSettings(
             new ProjectKey("RLS"),
-            "Processing",
+            "Platform",
             "Change completion date",
             componentsFieldName: "Components",
             hotFixRules: new Dictionary<string, IReadOnlyList<string>>
@@ -41,7 +41,7 @@ public sealed class ReleaseReportSettingsTests
             },
             rollbackFieldName: "Rollback category",
             environmentFieldName: "Environments",
-            environmentFieldValue: "P005");
+            environmentFieldValue: "PROD");
 
         // Assert
         settings.HotFixRules.Should().HaveCount(2);
@@ -49,6 +49,6 @@ public sealed class ReleaseReportSettingsTests
         settings.HotFixRules["Change reason"].Should().BeEquivalentTo(["Mitigation", "Repair"]);
         settings.RollbackFieldName.Should().Be("Rollback category");
         settings.EnvironmentFieldName.Should().Be("Environments");
-        settings.EnvironmentFieldValue.Should().Be("P005");
+        settings.EnvironmentFieldValue.Should().Be("PROD");
     }
 }

@@ -18,6 +18,22 @@ public sealed class JiraFieldValueParsersTests
     [InlineData("\"pullrequest={stateCount=2}\"", true)]
     [InlineData("\"pullrequest={count: 0, stateCount: 1}\"", true)]
     [InlineData("\"pullrequest={count: 999999999999999999999999}\"", false)]
+    [InlineData(/*lang=json,strict*/ "{\"pullrequest\":{\"overall\":{\"count\":0}},\"branch\":{\"count\":5}}", false)]
+    [InlineData(/*lang=json,strict*/ "{\"summary\":[{\"PullRequest\":{\"overall\":{\"count\":2}}}]}", true)]
+    [InlineData(/*lang=json,strict*/ "{\"pullrequest\":null}", false)]
+    [InlineData(/*lang=json,strict*/ "{\"pullrequest\":[]}", false)]
+    [InlineData(/*lang=json,strict*/ "{\"pullrequest\":0}", false)]
+    [InlineData(/*lang=json,strict*/ "{\"pullrequest\":2}", true)]
+    [InlineData("\"{branch={count=2}, pullrequest={overall={count=0}}, repository={count=1}}\"", false)]
+    [InlineData("\"{pullrequest={overall={count=0}}, pullrequest={stateCount=2}}\"", true)]
+    [InlineData(/*lang=json,strict*/ "{\"pullrequest\":true}", true)]
+    [InlineData(/*lang=json,strict*/ "{\"pullrequest\":false}", false)]
+    [InlineData(/*lang=json,strict*/ "{\"pullrequest\":\"0\"}", false)]
+    [InlineData(/*lang=json,strict*/ "{\"pullrequest\":\"2\"}", true)]
+    [InlineData(/*lang=json,strict*/ "{\"pullrequest\":[{\"number\":4}]}", true)]
+    [InlineData(/*lang=json,strict*/ "{\"description\":\"Discuss the pullrequest during the meeting\"}", false)]
+    [InlineData("\"pullrequest count: 0\"", false)]
+    [InlineData("\"pullrequest count: 3\"", true)]
     public void HasPullRequestInRawValueWhenPayloadVariesReturnsExpectedResult(
         string json,
         bool expected)
@@ -96,7 +112,8 @@ public sealed class JiraFieldValueParsersTests
     {
         // Arrange
         var value = Parse(
-            """
+                                 /*lang=json,strict*/
+                                 """
             [
               " Beta ",
               { "value": "Alpha", "name": "ignored", "id": "ignored" },
@@ -123,7 +140,8 @@ public sealed class JiraFieldValueParsersTests
     {
         // Arrange
         var value = Parse(
-            """
+                                 /*lang=json,strict*/
+                                 """
             {
               "type": "doc",
               "version": 1,
@@ -154,8 +172,8 @@ public sealed class JiraFieldValueParsersTests
     [InlineData("[]")]
     [InlineData("{}")]
     [InlineData("\"   \"")]
-    [InlineData("{\"type\":\"doc\",\"content\":[]}")]
-    [InlineData("{\"type\":\"paragraph\",\"content\":[{\"text\":\"ignored\"}]}")]
+    [InlineData(/*lang=json,strict*/ "{\"type\":\"doc\",\"content\":[]}")]
+    [InlineData(/*lang=json,strict*/ "{\"type\":\"paragraph\",\"content\":[{\"text\":\"ignored\"}]}")]
     public void ParseRawFieldValuesWhenValueIsUnsupportedReturnsEmpty(string json)
     {
         // Arrange
@@ -172,7 +190,8 @@ public sealed class JiraFieldValueParsersTests
     {
         // Arrange
         var value = Parse(
-            """
+                                 /*lang=json,strict*/
+                                 """
             [
               " UI ",
               { "value": "API", "name": "ignored", "id": "ignored" },
@@ -206,9 +225,9 @@ public sealed class JiraFieldValueParsersTests
 
     [Theory(DisplayName = "Component parser reads supported object properties")]
     [Trait("Category", "Unit")]
-    [InlineData("{\"value\":\" Value \",\"name\":\"Name\",\"id\":\"Id\"}", "Value")]
-    [InlineData("{\"value\":\" \",\"name\":\" Name \",\"id\":\"Id\"}", "Name")]
-    [InlineData("{\"name\":\" \",\"id\":\" Id \"}", "Id")]
+    [InlineData(/*lang=json,strict*/ "{\"value\":\" Value \",\"name\":\"Name\",\"id\":\"Id\"}", "Value")]
+    [InlineData(/*lang=json,strict*/ "{\"value\":\" \",\"name\":\" Name \",\"id\":\"Id\"}", "Name")]
+    [InlineData(/*lang=json,strict*/ "{\"name\":\" \",\"id\":\" Id \"}", "Id")]
     public void ParseComponentValuesWhenValueIsObjectUsesPropertyPriority(
         string json,
         string expected)

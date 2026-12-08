@@ -61,7 +61,7 @@ public readonly record struct ReportPeriod
     /// Creates a report period for the current UTC month.
     /// </summary>
     /// <returns>Current UTC month report period.</returns>
-    public static ReportPeriod CurrentUtcMonth() => FromMonthLabel(JiraMetrics.Models.ValueObjects.MonthLabel.CurrentUtc());
+    public static ReportPeriod CurrentUtcMonth() => FromMonthLabel(ValueObjects.MonthLabel.CurrentUtc());
 
     /// <summary>
     /// Creates a report period from month label.

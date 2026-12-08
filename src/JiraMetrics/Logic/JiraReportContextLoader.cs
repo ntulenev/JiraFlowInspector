@@ -231,9 +231,6 @@ internal sealed class JiraReportContextLoader
         return [];
     }
 
-    private readonly IJiraIssueSearchClient _issueSearchClient;
-    private readonly IJiraReportDataClient _reportDataClient;
-
     private static ReleaseIssueReadRequest BuildReleaseIssueReadRequest(ReleaseReportSettings releaseReport)
     {
         ArgumentNullException.ThrowIfNull(releaseReport);
@@ -257,5 +254,8 @@ internal sealed class JiraReportContextLoader
             new JiraFieldName(releaseReport.RollbackFieldName),
             environmentFilter);
     }
+
+    private readonly IJiraIssueSearchClient _issueSearchClient;
+    private readonly IJiraReportDataClient _reportDataClient;
 }
 

@@ -32,7 +32,7 @@ public sealed class ArchTasksJqlBuilder
         return new JqlQuery(settings.BuildJql(_reportPeriod));
     }
 
-    private readonly JiraMetrics.Models.ValueObjects.ReportPeriod _reportPeriod;
+    private readonly ReportPeriod _reportPeriod;
 }
 #pragma warning restore CS1591
 

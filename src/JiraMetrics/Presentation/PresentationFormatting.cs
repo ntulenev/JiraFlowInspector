@@ -10,15 +10,6 @@ namespace JiraMetrics.Presentation;
 /// </summary>
 internal static class PresentationFormatting
 {
-    internal const string PERIOD_DATA_NOTE =
-        "Period counts use creation dates and status history in the Jira profile time zone. "
-        + "Project, team and issue-type filters, issue titles, PR indicators, subtask counts, release details "
-        + "and incident attributes use current Jira fields.";
-
-    public const string OPEN_ISSUE_COLOR_HEX = "#dc2626";
-    public const string DONE_ISSUE_COLOR_HEX = "#16a34a";
-    public const string REJECTED_ISSUE_COLOR_HEX = "#f97316";
-
     /// <summary>
     /// Builds the browse URL for a Jira issue.
     /// </summary>
@@ -190,6 +181,14 @@ internal static class PresentationFormatting
         return [.. stageDurations
             .Select(static segment => (float)Math.Max(0.001, Math.Max(0.0, segment.duration.TotalSeconds)))];
     }
+    internal const string PERIOD_DATA_NOTE =
+        "Period counts use creation dates and status history in the Jira profile time zone. "
+        + "Project, team and issue-type filters, issue titles, PR indicators, subtask counts, release details "
+        + "and incident attributes use current Jira fields.";
+
+    public const string OPEN_ISSUE_COLOR_HEX = "#dc2626";
+    public const string DONE_ISSUE_COLOR_HEX = "#16a34a";
+    public const string REJECTED_ISSUE_COLOR_HEX = "#f97316";
 
     private static readonly string[] _timelinePaletteHex =
     [

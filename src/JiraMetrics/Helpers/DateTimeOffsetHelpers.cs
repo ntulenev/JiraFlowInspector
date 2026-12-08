@@ -23,4 +23,23 @@ public static class DateTimeOffsetHelpers
             ? parsed
             : null;
     }
+
+    /// <summary>
+    /// Finds the first valid instant of a date in the reporting time zone.
+    /// </summary>
+    /// <param name="date">Local calendar date.</param>
+    /// <param name="timeZone">Time zone defining the calendar.</param>
+    internal static DateTimeOffset StartOfDay(DateOnly date, TimeZoneInfo timeZone)
+    {
+        var local = date.ToDateTime(TimeOnly.MinValue);
+        while (timeZone.IsInvalidTime(local))
+        {
+            local = local.AddMinutes(1);
+        }
+
+        var offset = timeZone.IsAmbiguousTime(local)
+            ? timeZone.GetAmbiguousTimeOffsets(local).Max()
+            : timeZone.GetUtcOffset(local);
+        return new DateTimeOffset(local, offset);
+    }
 }

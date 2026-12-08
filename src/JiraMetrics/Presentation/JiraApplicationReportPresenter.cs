@@ -1,6 +1,8 @@
 using JiraMetrics.Models;
 using JiraMetrics.Models.Configuration;
 
+using Microsoft.Extensions.Options;
+
 namespace JiraMetrics.Presentation;
 
 /// <summary>
@@ -8,8 +10,15 @@ namespace JiraMetrics.Presentation;
 /// </summary>
 internal sealed class JiraApplicationReportPresenter : IJiraApplicationReportPresenter
 {
+    /// <summary>
+    /// Creates the presenter for report loading results.
+    /// </summary>
+    /// <param name="settings">Validated reporting settings.</param>
+    /// <param name="statusPresenter">Displays progress and authentication status.</param>
+    /// <param name="reportSectionsPresenter">Displays loaded reporting sections.</param>
+    /// <param name="diagnosticsPresenter">Displays section failures.</param>
     public JiraApplicationReportPresenter(
-        AppSettings settings,
+        IOptions<AppSettings> settings,
         IJiraStatusPresenter statusPresenter,
         IJiraReportSectionsPresenter reportSectionsPresenter,
         IJiraDiagnosticsPresenter diagnosticsPresenter)
@@ -19,12 +28,13 @@ internal sealed class JiraApplicationReportPresenter : IJiraApplicationReportPre
         ArgumentNullException.ThrowIfNull(reportSectionsPresenter);
         ArgumentNullException.ThrowIfNull(diagnosticsPresenter);
 
-        _settings = settings;
+        _settings = settings.Value;
         _statusPresenter = statusPresenter;
         _reportSectionsPresenter = reportSectionsPresenter;
         _diagnosticsPresenter = diagnosticsPresenter;
     }
 
+    /// <inheritdoc />
     public void ShowLoadingStarted()
     {
         _statusPresenter.ShowReportPeriodContext(_settings.ReportPeriod, _settings.CreatedAfter);
@@ -58,6 +68,7 @@ internal sealed class JiraApplicationReportPresenter : IJiraApplicationReportPre
         }
     }
 
+    /// <inheritdoc />
     public void ShowLoaded(JiraApplicationReportData reportData)
     {
         ArgumentNullException.ThrowIfNull(reportData);

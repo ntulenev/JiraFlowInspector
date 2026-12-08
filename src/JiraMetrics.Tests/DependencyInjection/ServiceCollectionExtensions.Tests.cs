@@ -9,8 +9,8 @@ using JiraMetrics.DependencyInjection;
 using JiraMetrics.Logic;
 using JiraMetrics.Models.Configuration;
 using JiraMetrics.Models.ValueObjects;
-using JiraMetrics.Presentation.Html;
 using JiraMetrics.Presentation;
+using JiraMetrics.Presentation.Html;
 using JiraMetrics.Presentation.Pdf;
 using JiraMetrics.Transport;
 
@@ -72,11 +72,11 @@ public sealed class ServiceCollectionExtensionsTests
 
         returned.Should().BeSameAs(services);
         services.Any(static descriptor =>
-            descriptor.ServiceType == typeof(JiraMetrics.Abstractions.Api.IJiraSearchExecutor)
+            descriptor.ServiceType == typeof(IJiraSearchExecutor)
             && descriptor.ImplementationType == typeof(JiraSearchExecutor)
             && descriptor.Lifetime == ServiceLifetime.Transient).Should().BeTrue();
         services.Any(static descriptor =>
-            descriptor.ServiceType == typeof(JiraMetrics.Abstractions.Api.IJiraFieldResolver)
+            descriptor.ServiceType == typeof(IJiraFieldResolver)
             && descriptor.ImplementationType != null
             && descriptor.ImplementationType.Name == "JiraFieldResolver"
             && descriptor.Lifetime == ServiceLifetime.Scoped).Should().BeTrue();
@@ -96,11 +96,11 @@ public sealed class ServiceCollectionExtensionsTests
             && descriptor.ImplementationType == typeof(TransitionBuilder)
             && descriptor.Lifetime == ServiceLifetime.Singleton).Should().BeTrue();
         services.Any(static descriptor =>
-            descriptor.ServiceType == typeof(JiraMetrics.Abstractions.Application.IJiraApplicationDataFacade)
+            descriptor.ServiceType == typeof(IJiraApplicationDataFacade)
             && descriptor.ImplementationType == typeof(JiraApplicationDataFacade)
             && descriptor.Lifetime == ServiceLifetime.Scoped).Should().BeTrue();
         services.Any(static descriptor =>
-            descriptor.ServiceType == typeof(JiraMetrics.Abstractions.Application.IJiraApplicationAnalysisFacade)
+            descriptor.ServiceType == typeof(IJiraApplicationAnalysisFacade)
             && descriptor.ImplementationType == typeof(JiraApplicationAnalysisFacade)
             && descriptor.Lifetime == ServiceLifetime.Scoped).Should().BeTrue();
     }
@@ -115,19 +115,19 @@ public sealed class ServiceCollectionExtensionsTests
 
         returned.Should().BeSameAs(services);
         services.Any(static descriptor =>
-            descriptor.ServiceType == typeof(JiraMetrics.Abstractions.Pdf.IPdfContentComposer)
+            descriptor.ServiceType == typeof(IPdfContentComposer)
             && descriptor.ImplementationType == typeof(PdfContentComposer)
             && descriptor.Lifetime == ServiceLifetime.Transient).Should().BeTrue();
         services.Any(static descriptor =>
-            descriptor.ServiceType == typeof(JiraMetrics.Abstractions.Pdf.IPdfReportFileStore)
+            descriptor.ServiceType == typeof(IPdfReportFileStore)
             && descriptor.ImplementationType == typeof(PdfReportFileStore)
             && descriptor.Lifetime == ServiceLifetime.Transient).Should().BeTrue();
         services.Any(static descriptor =>
-            descriptor.ServiceType == typeof(JiraMetrics.Abstractions.Pdf.IPdfReportLauncher)
+            descriptor.ServiceType == typeof(IPdfReportLauncher)
             && descriptor.ImplementationType == typeof(PdfReportLauncher)
             && descriptor.Lifetime == ServiceLifetime.Transient).Should().BeTrue();
         services.Any(static descriptor =>
-            descriptor.ServiceType == typeof(JiraMetrics.Abstractions.Application.IReportRenderer)
+            descriptor.ServiceType == typeof(IReportRenderer)
             && descriptor.Lifetime == ServiceLifetime.Transient).Should().BeTrue();
     }
 
@@ -141,19 +141,19 @@ public sealed class ServiceCollectionExtensionsTests
 
         returned.Should().BeSameAs(services);
         services.Any(static descriptor =>
-            descriptor.ServiceType == typeof(JiraMetrics.Abstractions.Html.IHtmlContentComposer)
+            descriptor.ServiceType == typeof(Abstractions.Html.IHtmlContentComposer)
             && descriptor.ImplementationType == typeof(HtmlContentComposer)
             && descriptor.Lifetime == ServiceLifetime.Transient).Should().BeTrue();
         services.Any(static descriptor =>
-            descriptor.ServiceType == typeof(JiraMetrics.Abstractions.Html.IHtmlReportFileStore)
+            descriptor.ServiceType == typeof(Abstractions.Html.IHtmlReportFileStore)
             && descriptor.ImplementationType == typeof(HtmlReportFileStore)
             && descriptor.Lifetime == ServiceLifetime.Transient).Should().BeTrue();
         services.Any(static descriptor =>
-            descriptor.ServiceType == typeof(JiraMetrics.Abstractions.Html.IHtmlReportLauncher)
+            descriptor.ServiceType == typeof(Abstractions.Html.IHtmlReportLauncher)
             && descriptor.ImplementationType == typeof(HtmlReportLauncher)
             && descriptor.Lifetime == ServiceLifetime.Transient).Should().BeTrue();
         services.Any(static descriptor =>
-            descriptor.ServiceType == typeof(JiraMetrics.Abstractions.Application.IReportRenderer)
+            descriptor.ServiceType == typeof(IReportRenderer)
             && descriptor.Lifetime == ServiceLifetime.Transient).Should().BeTrue();
     }
 
@@ -168,13 +168,13 @@ public sealed class ServiceCollectionExtensionsTests
         using var scope = provider.CreateScope();
         var scopedServices = scope.ServiceProvider;
 
-        var presentation = scopedServices.GetRequiredService<JiraMetrics.Abstractions.Presentation.IJiraPresentationService>();
-        var status = scopedServices.GetRequiredService<JiraMetrics.Abstractions.Presentation.IJiraStatusPresenter>();
-        var progress = scopedServices.GetRequiredService<JiraMetrics.Abstractions.Presentation.IJiraIssueLoadingProgressPresenter>();
-        var sections = scopedServices.GetRequiredService<JiraMetrics.Abstractions.Presentation.IJiraReportSectionsPresenter>();
-        var analysis = scopedServices.GetRequiredService<JiraMetrics.Abstractions.Presentation.IJiraAnalysisPresenter>();
-        var diagnostics = scopedServices.GetRequiredService<JiraMetrics.Abstractions.Presentation.IJiraDiagnosticsPresenter>();
-        var reportOutput = scopedServices.GetRequiredService<JiraMetrics.Abstractions.Presentation.IReportOutputPresenter>();
+        var presentation = scopedServices.GetRequiredService<IJiraPresentationService>();
+        var status = scopedServices.GetRequiredService<IJiraStatusPresenter>();
+        var progress = scopedServices.GetRequiredService<IJiraIssueLoadingProgressPresenter>();
+        var sections = scopedServices.GetRequiredService<IJiraReportSectionsPresenter>();
+        var analysis = scopedServices.GetRequiredService<IJiraAnalysisPresenter>();
+        var diagnostics = scopedServices.GetRequiredService<IJiraDiagnosticsPresenter>();
+        var reportOutput = scopedServices.GetRequiredService<IReportOutputPresenter>();
 
         presentation.Should().BeOfType<SpectreJiraPresentationService>();
         status.Should().BeSameAs(presentation);
@@ -190,9 +190,9 @@ public sealed class ServiceCollectionExtensionsTests
     public void ReportRunServicesWhenResolvedAcrossScopesUseScopeBoundaries()
     {
         var services = new ServiceCollection();
-        services.AddSingleton<IOptions<AppSettings>>(Options.Create(CreateAppSettings()));
-        services.AddSingleton<JiraMetrics.Abstractions.Api.IJiraTransport>(
-            new Mock<JiraMetrics.Abstractions.Api.IJiraTransport>(MockBehavior.Strict).Object);
+        services.AddSingleton(Options.Create(CreateAppSettings()));
+        services.AddSingleton(
+            new Mock<IJiraTransport>(MockBehavior.Strict).Object);
         services.AddJiraApi();
         services.AddJiraPresentation();
         services.AddJiraApplication();
@@ -205,9 +205,9 @@ public sealed class ServiceCollectionExtensionsTests
         var firstRunContext = firstScope.ServiceProvider.GetRequiredService<JiraMetrics.Models.ReportRunContext>();
         var repeatedRunContext = firstScope.ServiceProvider.GetRequiredService<JiraMetrics.Models.ReportRunContext>();
         var secondRunContext = secondScope.ServiceProvider.GetRequiredService<JiraMetrics.Models.ReportRunContext>();
-        var firstFieldResolver = firstScope.ServiceProvider.GetRequiredService<JiraMetrics.Abstractions.Api.IJiraFieldResolver>();
-        var repeatedFieldResolver = firstScope.ServiceProvider.GetRequiredService<JiraMetrics.Abstractions.Api.IJiraFieldResolver>();
-        var secondFieldResolver = secondScope.ServiceProvider.GetRequiredService<JiraMetrics.Abstractions.Api.IJiraFieldResolver>();
+        var firstFieldResolver = firstScope.ServiceProvider.GetRequiredService<IJiraFieldResolver>();
+        var repeatedFieldResolver = firstScope.ServiceProvider.GetRequiredService<IJiraFieldResolver>();
+        var secondFieldResolver = secondScope.ServiceProvider.GetRequiredService<IJiraFieldResolver>();
 
         repeatedRunContext.Should().BeSameAs(firstRunContext);
         secondRunContext.Should().NotBeSameAs(firstRunContext);
@@ -251,23 +251,51 @@ public sealed class ServiceCollectionExtensionsTests
             .Which.Should().Be(new StageName("In Progress"));
     }
 
+    [Fact]
+    public void StartupReportsMissingCredentialsAsOneValidationFailure()
+    {
+        using var provider = new ServiceCollection()
+            .AddJiraConfiguration(new ConfigurationBuilder().Build())
+            .BuildServiceProvider();
+
+        var validate = provider.GetRequiredService<IStartupValidator>().Validate;
+        validate.Should().ThrowExactly<OptionsValidationException>().WithMessage("*BaseUrl*");
+    }
+
+    [Fact]
+    public void StartupValidationRejectsInvalidWorkflowSettings()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Jira:BaseUrl"] = "https://example.atlassian.net",
+            ["Jira:Email"] = "user@example.com",
+            ["Jira:ApiToken"] = "example",
+            ["Jira:TeamTasks:ProjectKey"] = "APP",
+            ["Jira:TeamTasks:DoneStatusName"] = "Done"
+        }).Build();
+        using var provider = new ServiceCollection().AddJiraConfiguration(configuration).BuildServiceProvider();
+
+        var validate = provider.GetRequiredService<IStartupValidator>().Validate;
+        validate.Should().Throw<OptionsValidationException>().WithMessage("*RequiredPathStages*");
+    }
+
     [Fact(DisplayName = "AddJiraApplication resolves JiraApplication")]
     [Trait("Category", "Unit")]
     public void AddJiraApplicationWhenCalledResolvesApplication()
     {
         var services = new ServiceCollection();
-        services.AddSingleton<IOptions<AppSettings>>(Options.Create(CreateAppSettings()));
-        services.AddSingleton<JiraMetrics.Abstractions.Application.IJiraApplicationDataFacade>(new Mock<JiraMetrics.Abstractions.Application.IJiraApplicationDataFacade>(MockBehavior.Strict).Object);
-        services.AddSingleton<JiraMetrics.Abstractions.Application.IJiraApplicationAnalysisFacade>(new Mock<JiraMetrics.Abstractions.Application.IJiraApplicationAnalysisFacade>(MockBehavior.Strict).Object);
-        services.AddSingleton<JiraMetrics.Abstractions.Application.IReportRenderer>(new Mock<JiraMetrics.Abstractions.Application.IReportRenderer>(MockBehavior.Strict).Object);
-        services.AddSingleton<JiraMetrics.Abstractions.Logic.IJiraRequestTelemetryCollector>(new Mock<JiraMetrics.Abstractions.Logic.IJiraRequestTelemetryCollector>(MockBehavior.Strict).Object);
+        services.AddSingleton(Options.Create(CreateAppSettings()));
+        services.AddSingleton(new Mock<IJiraApplicationDataFacade>(MockBehavior.Strict).Object);
+        services.AddSingleton(new Mock<IJiraApplicationAnalysisFacade>(MockBehavior.Strict).Object);
+        services.AddSingleton(new Mock<IReportRenderer>(MockBehavior.Strict).Object);
+        services.AddSingleton(new Mock<IJiraRequestTelemetryCollector>(MockBehavior.Strict).Object);
         services.AddJiraPresentation();
         services.AddJiraApplication();
 
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         using var scope = provider.CreateScope();
 
-        var application = scope.ServiceProvider.GetRequiredService<JiraMetrics.Abstractions.Application.IJiraApplication>();
+        var application = scope.ServiceProvider.GetRequiredService<IJiraApplication>();
 
         application.Should().BeOfType<JiraApplication>();
     }
@@ -277,13 +305,13 @@ public sealed class ServiceCollectionExtensionsTests
     public void AddJiraTransportWhenCalledResolvesConfiguredTransport()
     {
         var services = new ServiceCollection();
-        services.AddSingleton<IOptions<AppSettings>>(Options.Create(CreateAppSettings()));
+        services.AddSingleton(Options.Create(CreateAppSettings()));
         services.AddJiraTransport();
 
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         using var scope = provider.CreateScope();
 
-        var transport = scope.ServiceProvider.GetRequiredService<JiraMetrics.Abstractions.Api.IJiraTransport>();
+        var transport = scope.ServiceProvider.GetRequiredService<IJiraTransport>();
         var httpClient = GetPrivateHttpClient((JiraTransport)transport);
 
         transport.Should().BeOfType<JiraTransport>();
@@ -294,8 +322,8 @@ public sealed class ServiceCollectionExtensionsTests
             new AuthenticationHeaderValue(
                 "Basic",
                 Convert.ToBase64String(Encoding.UTF8.GetBytes("user@example.com:secret-token"))));
-        scope.ServiceProvider.GetRequiredService<JiraMetrics.Abstractions.Api.ISerializer>().Should().BeOfType<SimpleJsonSerializer>();
-        scope.ServiceProvider.GetRequiredService<JiraMetrics.Abstractions.Api.IJiraRetryPolicy>().Should().BeOfType<JiraRetryPolicy>();
+        scope.ServiceProvider.GetRequiredService<ISerializer>().Should().BeOfType<SimpleJsonSerializer>();
+        scope.ServiceProvider.GetRequiredService<IJiraRetryPolicy>().Should().BeOfType<JiraRetryPolicy>();
     }
 
     private static AppSettings CreateAppSettings() =>

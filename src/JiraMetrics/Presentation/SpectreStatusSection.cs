@@ -17,15 +17,9 @@ internal sealed class SpectreStatusSection
 {
     public void ShowAuthenticationStarted() => AnsiConsole.MarkupLine("[grey]Authenticating with Jira...[/]");
 
-    public void ShowAuthenticationSucceeded(JiraAuthUser user)
-    {
-        AnsiConsole.MarkupLine($"[green]Auth succeeded for user:[/] {Markup.Escape(user.DisplayName.Value)}");
-    }
+    public void ShowAuthenticationSucceeded(JiraAuthUser user) => AnsiConsole.MarkupLine($"[green]Auth succeeded for user:[/] {Markup.Escape(user.DisplayName.Value)}");
 
-    public void ShowAuthenticationFailed(ErrorMessage errorMessage)
-    {
-        AnsiConsole.MarkupLine($"[red]Auth failed:[/] {Markup.Escape(errorMessage.Value)}");
-    }
+    public void ShowAuthenticationFailed(ErrorMessage errorMessage) => AnsiConsole.MarkupLine($"[red]Auth failed:[/] {Markup.Escape(errorMessage.Value)}");
 
     public void ShowReportPeriodContext(ReportPeriod reportPeriod, CreatedAfterDate? createdAfter)
     {
@@ -38,10 +32,7 @@ internal sealed class SpectreStatusSection
         }
     }
 
-    public void ShowIssueSearchFailed(ErrorMessage errorMessage)
-    {
-        AnsiConsole.MarkupLine($"[red]Failed to load issues:[/] {Markup.Escape(errorMessage.Value)}");
-    }
+    public void ShowIssueSearchFailed(ErrorMessage errorMessage) => AnsiConsole.MarkupLine($"[red]Failed to load issues:[/] {Markup.Escape(errorMessage.Value)}");
 
     public void ShowReportHeader(AppSettings settings, ItemCount issueCount)
     {
